@@ -238,6 +238,10 @@ __marimo__/
 *.webm
 *.mp4
 *.mkv
+roster*.json
+utterances.jsonl
+references.jsonl
+!examples/asr1/utterances.jsonl
 
 # Model weights and checkpoints
 /models/

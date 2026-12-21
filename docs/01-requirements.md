@@ -36,11 +36,11 @@
 
 ### [ASR-1 · #1](https://github.com/LZK-OMA/EchoStrike/issues/1) · 导出单队音轨、分段与带时间的基线字幕（12 月 22 日）
 
-先按虚构的 `match.json` 开发，与复盘侧核对真实时间基准。
+已用首回合 CT 五人分轨复现 12 段字幕，含 1 段空转写。复盘侧可按[运行说明](05-asr-baseline.md)生成测试音，直接读取[合成样例](../examples/asr1/utterances.jsonl)。真实画面校时留给 REP-3。
 
-- [ ] 从 DEMO 导出保留静音的分轨，按稳定成员 ID 选队，记录缺失语音并预留外部音轨输入。
-- [ ] 先用 Whisper small 离线转写，交付一回合的 utterances.jsonl 和本地相对路径音频。保留 start_ms、onset_ms、end_ms、原始文本及空输出。
-- [ ] 用虚构数据测试重叠说话、空音轨、时间偏移只应用一次。向复盘侧提供脱敏联调样例。
+- [x] 从 DEMO 导出保留静音的分轨，按稳定成员 ID 选队，记录缺失语音并预留外部音轨输入。
+- [x] 用 Whisper small 离线转写，交付一回合的 `utterances.jsonl` 和本地相对路径音频。保留 `start_ms`、`onset_ms`、`end_ms`、原始文本及空输出。
+- [x] 用虚构数据测试重叠说话、空音轨、时间偏移只应用一次。向复盘侧提供脱敏联调样例。
 
 ### [ASR-2 · #3](https://github.com/LZK-OMA/EchoStrike/issues/3) · 整理沙二词典和标注集，对比三种 Whisper 模型（12 月 23 日）
 
