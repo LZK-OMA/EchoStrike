@@ -1,14 +1,15 @@
 # 技术架构与数据接口
 
-**草案 v0.1** · 面向离线复盘。以下均为虚构样例，坐标和 tick 不代表 Mirage 实测数据。文件按比赛分目录，采用 UTF-8。JSONL 文件每行一个完整 JSON 对象，不在行间加逗号。
+**开发约定 v0.2 · Dust II**。以下文件用于离线联调，均为虚构样例。图中模块是计划交付的接口，已验证范围见[预实验记录](02-feasibility.md)。文件按比赛分目录，采用 UTF-8。JSONL 文件每行一个完整 JSON 对象，不在行间加逗号。
 
 ## 1. 数据流与责任边界
 
 ```mermaid
 flowchart TD
     D[比赛录像] --> V[分人音轨与分段]
+    X[外部语音与手动校时 · 可选] --> V
     D --> P[玩家状态与时间映射]
-    V --> W[Whisper small 转写]
+    V --> W[Whisper 基线与可选上下文]
     M[共享点位词典] --> W
     W --> C[纠错与报点提取]
     M --> C
@@ -23,19 +24,35 @@ flowchart TD
 
 语音侧可以读取地图名称、预先固定的词表、匿名玩家映射及时间映射。敌方坐标、存活人数和人工答案不进入识别或纠错模块。复盘侧读取已经生成的语音结果，不改写预测。优先用本地文件完成一次完整联调。
 
+### 第一轮联调交付
+
+| 文件 | 生产方 | 消费方与用途 |
+|---|---|---|
+| `match.json` | 0Oqg | 双方读取回合、队伍和时间基准。真实身份到匿名 ID 的对照另存本地 |
+| `locations.json` | LZK-OMA 定 ID 和别名，0Oqg 补边界 | ASR 只用术语，复盘用几何信息。先合并词表再补边界 |
+| `utterances.jsonl` 和相对路径音频 | LZK-OMA | 播放器加载原声和两版字幕，核对模块消费 `calls` |
+| `states.jsonl` | 0Oqg | 地图和核对模块按时间取帧。预实验 CSV 须转换列名及类型 |
+| `references.jsonl` | 两人独立听写，LZK-OMA 汇总 | 只进入[离线评分](04-evaluation.md)，不送入推理或回放 |
+
 ## 2. 共同约定
+
+`match.json` 以下仅含一个四人测试回合。队伍成员按匿名 ID 固定，当前阵营以状态帧为准。下例的校时通过状态仅供测试。
+
+```json
+{"match":"m01","map":"de_dust2","teams":{"alpha":["p01"],"bravo":["p06","p07","p08"]},"rounds":[{"round":3,"start_ms":160000,"end_ms":230000}],"sample_ms":125,"sync":{"verified":true,"offset_ms":0}}
+```
 
 | 字段 | 格式与约束 |
 |---|---|
 | `match` | 匿名比赛 ID，例如 `m01`，跨文件一致 |
 | `round` | 正式回合从 1 开始，排除热身，换边和加时继续编号 |
 | `speaker`、`player` | 同一套匿名编号，同场比赛不随换边改变。真实 ID 映射只留在本地 |
-| `start_ms`、`end_ms`、`time_ms` | 从 DEMO 回放起点累计的非负整数毫秒，包含回放保留的暂停。区间左闭右开，结束必须晚于开始 |
+| `start_ms`、`onset_ms`、`end_ms`、`time_ms` | 从 DEMO 回放起点累计的非负整数毫秒，包含回放保留的暂停。区间左闭右开，结束必须晚于开始 |
 | `tick` | 原始游戏刻度，保留用于排错。由复盘侧提供 tick、回合与时间映射，禁止预设固定换算比例 |
 | `location` | 共享词典中的小写 ID。无法可靠定位的玩家状态用 `null` |
 | `count` | 明确报出的正整数，未给出确切人数用 `null`。第一版不解析“没人”之类的否定陈述 |
 
-语音侧先将音轨时间校准到回放时间，再按回合边界分配片段。若分段跨回合，先切分或标记人工复核。校准偏移只应用一次。语音与状态按比赛、回合和时间关联，禁止用回合倒计时直接连接。
+语音侧先将音轨时间校准到回放时间，再按回合边界分配片段。若分段跨回合，先切分或标记人工复核。以 `sync.offset_ms = 回放时间 − 整轨时间` 为约定，导出时加一次偏移，播放器不重复校正。`start_ms` 是含留白的片段起点，`onset_ms` 是估计开口时间，满足 `start_ms ≤ onset_ms < end_ms`。无法定位开口时用 `null`，跳过核对。语音与状态按比赛、回合和时间关联，禁止用回合倒计时直接连接。
 
 ## 3. 点位词典 · 双方维护
 
@@ -43,10 +60,10 @@ flowchart TD
 
 ```json
 {
-  "map": "de_mirage",
+  "map": "de_dust2",
   "locations": [
-    {"id":"a_ramp","name":"A1","aliases":["A1","A一","A坡"],"polygon":[[0,0],[10,0],[10,10],[0,10]],"z_min":null,"z_max":null},
-    {"id":"palace","name":"宫殿","aliases":["宫殿","A2楼","A二楼"],"polygon":[[20,0],[30,0],[30,10],[20,10]],"z_min":null,"z_max":null}
+    {"id":"long_a","name":"A大","aliases":["A大","A大道"],"polygon":[[0,0],[10,0],[10,10],[0,10]],"z_min":null,"z_max":null},
+    {"id":"mid_doors","name":"中门","aliases":["中门","中路门"],"polygon":[[20,0],[30,0],[30,10],[20,10]],"z_min":null,"z_max":null}
   ]
 }
 ```
@@ -58,11 +75,13 @@ flowchart TD
 每个实验组单独保存一份 `utterances.jsonl`。同一批片段跨组使用相同 `id`，以 `(match, id)` 唯一定位一条语音。
 
 ```jsonl
-{"match":"m01","round":3,"id":"u01","speaker":"p01","start_ms":185400,"end_ms":187100,"raw_text":"阿姨两个","text":"A1 两个","calls":[{"location":"a_ramp","count":2}]}
-{"match":"m01","round":3,"id":"u02","speaker":"p02","start_ms":186200,"end_ms":188300,"raw_text":"宫殿有人","text":"宫殿有人","calls":[{"location":"palace","count":null}]}
-{"match":"m01","round":3,"id":"u03","speaker":"p01","start_ms":190000,"end_ms":191200,"raw_text":"我去A1","text":"我去A1","calls":[]}
+{"match":"m01","round":3,"id":"u01","speaker":"p01","source":"demo","audio":"audio/u01.wav","start_ms":185200,"onset_ms":185400,"end_ms":187100,"raw_text":"诶大两名","text":"A大两名","calls":[{"location":"long_a","count":2}]}
+{"match":"m01","round":3,"id":"u02","speaker":"p06","source":"demo","audio":"audio/u02.wav","start_ms":186200,"onset_ms":186400,"end_ms":188300,"raw_text":"中门有人","text":"中门有人","calls":[{"location":"mid_doors","count":null}]}
+{"match":"m01","round":3,"id":"u03","speaker":"p01","source":"demo","audio":"audio/u03.wav","start_ms":190000,"onset_ms":190200,"end_ms":191200,"raw_text":"我去A大","text":"我去A大","calls":[]}
 ```
 
+- `audio` 相对本场数据目录，指向包含留白的本地片段。音频缺失时仍显示字幕并提示无法试听。语音源 `source` 取 `demo`、`playback`、`external` 或 `staged`。外部混音可用 `speaker: null`，独立校时后导出回放时间，首版不做自动说话人分离。无身份时不做个人核对。
+- 合并识别限同一玩家、同一回合，保留原始停顿及每个片段 ID。将结果按时间映射回原片，不能可靠分配时标记待复核。每次运行另存模型、词典版本、提示和历史策略，避免混用结果。
 - `raw_text` 保留当前配置的模型原文，`text` 保存纠错后文本。关闭纠错时两者相同。
 - `calls` 按出现顺序保存所有明确敌情。普通聊天或己方指令使用空数组。不同玩家的时间可以重叠。
 - 纠错日志单独保存片段 ID、原词、替换词、候选得分与触发规则。预测文件不含参考答案。
@@ -72,19 +91,21 @@ flowchart TD
 `states.jsonl` 在同一采样点为每名在场玩家各写一行，键为 `(match, round, tick, player)`。下例仅展示一帧中用于测试的四名玩家。
 
 ```jsonl
-{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p01","side":"CT","alive":true,"health":100,"x":24,"y":5,"z":1,"location":"palace"}
-{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p06","side":"T","alive":true,"health":85,"x":2,"y":3,"z":1,"location":"a_ramp"}
-{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p07","side":"T","alive":true,"health":100,"x":4,"y":6,"z":1,"location":"a_ramp"}
-{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p08","side":"T","alive":false,"health":0,"x":5,"y":5,"z":1,"location":"a_ramp"}
+{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p01","side":"CT","alive":true,"health":100,"x":24,"y":5,"z":1,"location":"mid_doors"}
+{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p06","side":"T","alive":true,"health":85,"x":2,"y":3,"z":1,"location":"long_a"}
+{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p07","side":"T","alive":true,"health":100,"x":4,"y":6,"z":1,"location":"long_a"}
+{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p08","side":"T","alive":false,"health":0,"x":5,"y":5,"z":1,"location":"long_a"}
 ```
 
-`side` 取当前回合的 `T` 或 `CT`，`alive` 为布尔值，`health` 为当时血量。记录抽样间隔和本回合应有的玩家名单。死亡玩家的最后位置可保留但不计数。缺失玩家不能默认死亡。
+`side` 取当前回合的 `T` 或 `CT`，`alive` 为布尔值，`health` 为当时血量。预实验 CSV 的 `place_hint` 仅供排查，不直接赋给 `location`。先按 XYZ 标定区域，再填 ID。抽样间隔由 `match.json` 提供，换边时保持队伍成员不变。死亡玩家的最后位置可保留但不计数。缺失玩家不能默认死亡。
 
 ## 6. 报点核对与异常处理
 
-1. 对每个报点取语音开始时间 t。在同一比赛和回合内，取不晚于 t 的最近一帧。若与 t 相差超过一个约定采样间隔，标为无法验证。
+由 0Oqg 实现查询与展示，LZK-OMA 提供结构化报点和边界样例。LZK-OMA 只评价转写与人工标注是否一致，两项评分分开。
+
+1. 对每个报点取 `onset_ms` 作为开口时间 t。在同一比赛和回合内，取不晚于 t 的最近一帧。若与 t 相差超过一个约定采样间隔，标为无法验证。
 2. 找到说话人的当时阵营。只统计对方存活且位于目标区域的不同玩家。对 `[t−2000, t]` 内每帧独立计数，截断在该回合起点。
 3. 输出开口时人数、窗口最少和最多人数、位置是否匹配及人数是否一致。开口时人数大于零表示位置匹配。未报人数时不评人数。不得用窗口内最有利的一帧替代开口时结果。
 4. 若校时未通过、说话人阵营未知、采样不全或区域歧义影响判断，相关字段为空并显示原因。窗口缺帧时可单独展示可靠的开口帧，不输出完整窗口范围。
 
-**联调自测** 将上述四人视为测试帧的全部名单，假设校时已通过。`u01` 的说话人为 CT，A1 内有两名存活的 T，位置和人数均匹配。死亡的 `p08` 不计数。只有一帧不能推断前两秒的人数范围。`u02` 缺少说话人状态，不能判为错误报点。`u03` 只显示字幕。
+**联调自测** 将上述四人视为测试帧的全部名单，假设校时已通过。`u01` 的说话人为 CT，A大 内有两名存活的 T，位置和人数均匹配。死亡的 `p08` 不计数。只有一帧不能推断前两秒的人数范围。`u02` 的开口时间距唯一样例帧 1000 ms，超过 125 ms 采样间隔，不能判为错误报点。`u03` 只显示字幕。把 `verified` 改为 `false` 后，即使 `u01` 有完整当前帧也只能显示未校时。
