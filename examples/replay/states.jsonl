@@ -1,0 +1,4 @@
+{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p01","side":"CT","alive":true,"health":100,"x":24,"y":5,"z":1,"location":"mid_doors"}
+{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p06","side":"T","alive":true,"health":85,"x":2,"y":3,"z":1,"location":"long_a"}
+{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p07","side":"T","alive":true,"health":100,"x":4,"y":6,"z":1,"location":"long_a"}
+{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p08","side":"T","alive":false,"health":0,"x":5,"y":5,"z":1,"location":"long_a"}
