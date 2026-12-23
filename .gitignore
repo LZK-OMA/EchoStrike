@@ -223,6 +223,10 @@ __marimo__/
 .streamlit/secrets.toml
 
 # EchoStrike: private match data, transcripts, and annotations
+roster.json
+*.dem.zip
+states.jsonl
+!examples/replay/states.jsonl
 /data/*
 !/data/dictionaries/
 *.dem
