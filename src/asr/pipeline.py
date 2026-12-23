@@ -27,15 +27,16 @@ def export_round(match, team, number, tracks, output, recognize, source="demo"):
         track = f"tracks/{speaker or 'team'}.wav"
         sf.write(output / track, samples, rate, subtype="PCM_16")
         report.update(track=track, start_ms=origin, status="no_activity")
-        for a, onset, b, clip in segments(samples, rate):
-            # IDs are independent of the recognizer, number of other speakers and offset.
-            uid = f"r{number:02d}-{speaker or 'team'}-{origin + onset - offset:09d}"
+        source_start = origin - offset
+        for a, onset, b, clip in segments(samples, rate, source_start_ms=source_start):
+            # Keep the source frame for identity, even if the round clips its beginning.
+            uid = f"r{number:02d}-{speaker or 'team'}-{onset:09d}"
             audio = f"audio/{uid}.wav"
             sf.write(output / audio, clip, 16000, subtype="PCM_16")
             rows.append({
                 "match": match["match"], "round": number, "id": uid,
                 "speaker": speaker, "source": source, "audio": audio,
-                "start_ms": origin + a, "onset_ms": origin + onset, "end_ms": origin + b,
+                "start_ms": a + offset, "onset_ms": max(a, onset) + offset, "end_ms": b + offset,
             })
             report["clips"] += 1
             report["status"] = "ok"

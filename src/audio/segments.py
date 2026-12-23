@@ -20,23 +20,35 @@ def read_round(path, start, end, offset):
     return samples.mean(axis=1), rate, origin
 
 
-def segments(samples, rate):
-    """Yield (start_ms, onset_ms, end_ms, mono_16k) relative to this round track."""
+def segments(samples, rate, *, source_start_ms=0):
+    """Yield clip bounds and first active frame in source time, plus mono 16 kHz audio.
+
+    If a round starts mid-frame, that frame's timestamp can precede the clip.
+    Only samples inside the round contribute to its power or the exported audio.
+    """
     duration = round(len(samples) * 1000 / rate)
     if not duration:
         return
-    # Compute boundaries from elapsed time to avoid drift at fractional frame sizes.
-    edges = np.rint(np.arange(0, duration, 20) * rate / 1000).astype(int)
+    # Anchor frames to the full track. Use int64 before multiplying even on Windows.
+    source_end_ms = source_start_ms + duration
+    first_frame = source_start_ms // 20 * 20
+    frames = np.arange(first_frame, source_end_ms, 20, dtype=np.int64)
+    first_sample = round(source_start_ms * rate / 1000)
+    edges = np.rint(frames * rate / 1000).astype(np.int64) - first_sample
+    edges[0] = 0
     power = np.add.reduceat(samples ** 2, edges) / np.diff(np.append(edges, len(samples)))
     active = np.flatnonzero(power > 0.003 ** 2)
     divisor = gcd(rate, 16000)
     for group in np.split(active, np.flatnonzero(np.diff(active) > 25) + 1):
         if len(group) < 7:
             continue
-        onset = int(group[0]) * 20
-        start = max(0, onset - 200)
-        end = min(duration, int(group[-1] + 1) * 20 + 220)
-        raw = samples[round(start * rate / 1000):round(end * rate / 1000)]
+        onset = int(frames[group[0]])
+        start = max(source_start_ms, onset - 200)
+        end = min(source_end_ms, int(frames[group[-1]]) + 20 + 220)
+        # Round absolute sample positions before subtracting the crop origin (e.g. 44.1 kHz).
+        left = round(start * rate / 1000) - first_sample
+        right = round(end * rate / 1000) - first_sample
+        raw = samples[left:right]
         clip = resample_poly(raw, 16000 // divisor, rate // divisor)
         clip *= 0.85 / max(0.01, np.max(np.abs(clip)))
         yield start, onset, end, clip

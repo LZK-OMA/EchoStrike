@@ -111,6 +111,46 @@ class RoundTests(unittest.TestCase):
         (start, onset, end, data), = segments(samples, 48000)
         self.assertEqual((start, onset, end, len(data)), (600, 800, 1000, 6400))
 
+    def test_long_48khz_round(self):
+        # On Windows with NumPy 1.x, milliseconds * 48000 overflows int32 at 44.74 s.
+        samples = np.zeros(122047 * 48, dtype="float32")
+        samples[100000 * 48:101000 * 48] = 0.2
+        (start, onset, end, data), = segments(samples, 48000)
+        self.assertEqual((start, onset, end), (99800, 100000, 101220))
+        self.assertEqual(len(data), (end - start) * 16)
+
+    def test_calibration_preserves_source_ids_and_clips(self):
+        track = self.root / "tones.wav"
+        # Exactly 500 ms of silence. Shifting the frame grid can merge these tones.
+        samples = np.zeros(6 * 44100, dtype="float32")
+        samples[88200:114660] = 0.2  # 2000–2600 ms
+        samples[136710:163170] = 0.3  # 3100–3700 ms
+        sf.write(track, samples, 44100)
+        for offset in (0, 7, -13, 20):
+            with self.subTest(offset=offset):
+                self.match["sync"]["offset_ms"] = offset
+                self.out = self.root / f"result-{offset}"
+                export_round(self.match, "alpha", 1, {"p01": track}, self.out, lambda _: "test")
+                rows = self.rows()
+                self.assertEqual([r["id"] for r in rows],
+                                 ["r01-p01-000002000", "r01-p01-000003100"])
+                times = [(r["start_ms"] - offset, r["onset_ms"] - offset, r["end_ms"] - offset)
+                         for r in rows]
+                self.assertEqual(times, [(1800, 2000, 2820), (2900, 3100, 3920)])
+                for row in rows:
+                    reference = self.root / "result-0" / row["audio"]
+                    self.assertEqual((self.out / row["audio"]).read_bytes(), reference.read_bytes())
+
+    def test_partial_frames_stay_in_round(self):
+        self.match["sync"]["offset_ms"] = 7
+        track = self.root / "continuous.wav"
+        sf.write(track, np.full(6 * 16000, 0.2), 16000)
+        export_round(self.match, "alpha", 1, {None: track}, self.out, lambda _: "test", "external")
+        row, = self.rows()
+        self.assertEqual(row["id"], "r01-team-000000980")
+        self.assertEqual((row["start_ms"], row["onset_ms"], row["end_ms"]), (1000, 1000, 5000))
+        self.assertEqual(sf.info(self.out / row["audio"]).frames, 4000 * 16)
+
     def test_do_not_overwrite(self):
         self.out.mkdir()
         with self.assertRaises(FileExistsError):
