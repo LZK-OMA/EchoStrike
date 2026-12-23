@@ -1,0 +1,3 @@
+{"match":"fixture01","round":1,"id":"r01-p01-000001400","speaker":"p01","source":"staged","audio":"audio/r01-p01-000001400.wav","start_ms":1320,"onset_ms":1520,"end_ms":2340,"raw_text":"中门有一个","text":"中门有一个","calls":[]}
+{"match":"fixture01","round":1,"id":"r01-p02-000001600","speaker":"p02","source":"staged","audio":"audio/r01-p02-000001600.wav","start_ms":1520,"onset_ms":1720,"end_ms":2540,"raw_text":"我去看一下","text":"我去看一下","calls":[]}
+{"match":"fixture01","round":1,"id":"r01-p01-000003000","speaker":"p01","source":"staged","audio":"audio/r01-p01-000003000.wav","start_ms":2920,"onset_ms":3120,"end_ms":3740,"raw_text":"","text":"","calls":[]}

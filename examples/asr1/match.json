@@ -1,0 +1,8 @@
+{
+  "match": "fixture01",
+  "map": "de_dust2",
+  "teams": {"alpha": ["p01", "p02", "p03", "p04"], "bravo": ["p05"]},
+  "rounds": [{"round": 1, "start_ms": 1000, "end_ms": 5000}],
+  "sample_ms": 125,
+  "sync": {"verified": false, "offset_ms": 120}
+}
