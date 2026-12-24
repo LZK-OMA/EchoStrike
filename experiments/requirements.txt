@@ -1,0 +1,3 @@
+-r ../requirements-asr.txt
+opencc-python-reimplemented==0.1.7
+rapidfuzz==3.14.7
