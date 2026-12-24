@@ -1,0 +1,5 @@
+model,arm,clips,decodes,unassigned,input_s,median_s,rtf,raw_all_edits,raw_merged_only_edits,raw_short_edits,corrected_all_edits,corrected_merged_only_edits,corrected_short_edits,playback_n,playback_chars,playback_edits,playback_cer,playback_alt_n,playback_alt_chars,playback_alt_edits,playback_alt_cer
+large-v3-turbo,independent,17,17,0,16.88,10.735089600002539,0.6359650236968329,35,9,15,33,7,15,16,75,33,0.44,16,76,34,0.4473684210526316
+large-v3-turbo,merged,17,16,2,17.66,10.350914900001953,0.6132058590048551,35,9,15,35,9,15,16,75,33,0.44,16,76,34,0.4473684210526316
+small,independent,17,17,0,16.88,10.519556500003091,0.6231964751186666,36,9,14,34,7,14,16,75,34,0.4533333333333333,16,76,35,0.4605263157894737
+small,merged,17,16,0,17.66,10.632341699998506,0.62987806279612,31,4,14,31,4,14,16,75,29,0.38666666666666666,16,76,30,0.39473684210526316
