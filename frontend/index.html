@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>EchoStrike · 回合复盘</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="data:," />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 42 36" aria-hidden="true">
+          <path d="M3 15v7m7-13v18m7-24v30m7-22v14m7-19v24m7-16v8" /></svg
+        >EchoStrike
+      </div>
+      <span class="divider"></span><strong>回合复盘</strong>
+      <div class="source"><i></i>本地回放<span id="match"></span></div>
+      <span id="sync"></span>
+    </header>
+    <main>
+      <section class="toolbar">
+        <div class="mapTitle">
+          <svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17" /></svg
+          >Dust II <small>沙二</small>
+        </div>
+        <div class="rounds">
+          <button id="prev" aria-label="上一回合">
+            <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg></button
+          ><select id="round" aria-label="选择回合"></select
+          ><button id="next" aria-label="下一回合">
+            <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+          </button>
+        </div>
+        <div class="options">
+          <button id="trails" aria-pressed="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="5" cy="18" r="2" />
+              <circle cx="19" cy="6" r="2" />
+              <path d="M7 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h8" /></svg
+            >轨迹</button
+          ><button id="zones" aria-pressed="false">
+            <svg viewBox="0 0 24 24">
+              <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" /></svg
+            >区域
+          </button>
+        </div>
+      </section>
+      <section class="stage">
+        <aside id="CT" class="ct">
+          <div class="team"><b>CT</b> 防守方<strong></strong></div>
+          <div class="players"></div>
+        </aside>
+        <div id="board">
+          <div class="compass">
+            N<svg viewBox="0 0 24 24"><path d="M12 2 4 21l8-5 8 5Z" /></svg>
+          </div>
+          <div id="radar">
+            <img src="/dust2.svg" alt="沙二战术示意图" draggable="false" /><svg
+              viewBox="0 0 1100 1100"
+              id="drawing"
+              aria-label="实时阵营及玩家位置"
+            >
+              <g id="areas"></g>
+              <g id="labels"></g>
+              <g id="paths"></g>
+              <g id="dots"></g>
+            </svg>
+          </div>
+          <div id="notice" role="status">正在读取比赛…</div>
+          <div class="info"><span id="inspect">选择玩家查看坐标</span><span id="tick"></span></div>
+        </div>
+        <aside id="T" class="t">
+          <div class="team"><b>T</b> 进攻方<strong></strong></div>
+          <div class="players"></div>
+        </aside>
+      </section>
+      <section class="transport">
+        <div class="scrub">
+          <time id="current">00:00.0</time>
+          <div id="track">
+            <div id="ticks"></div>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="1"
+              value="0"
+              id="seek"
+              aria-label="回合时间"
+            /><button id="freeze" title="跳到冻结结束" aria-label="跳到冻结结束" hidden></button>
+          </div>
+          <time id="duration">00:00.0</time>
+        </div>
+        <div class="controls">
+          <div class="timing"><i></i><b id="phase">准备中</b><span id="clock"></span></div>
+          <div class="actions">
+            <button id="start" title="回到开局 (Home)" aria-label="回到开局">
+              <svg viewBox="0 0 24 24"><path d="M5 4v16M19 5 8 12l11 7Z" /></svg>
+            </button>
+            <button id="back" title="后退 5 秒 (←)" aria-label="后退5秒">
+              <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6" /></svg>5
+            </button>
+            <button id="before" title="上一帧 (,)" aria-label="上一帧">
+              <svg viewBox="0 0 24 24"><path d="M6 5v14M18 6l-7 6 7 6" /></svg>
+            </button>
+            <button id="play" aria-label="播放" title="播放 / 暂停 (空格)" disabled>
+              <svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z" /></svg>
+            </button>
+            <button id="after" title="下一帧 (.)" aria-label="下一帧">
+              <svg viewBox="0 0 24 24"><path d="M18 5v14M6 6l7 6-7 6" /></svg>
+            </button>
+            <button id="forward" title="前进 5 秒 (→)" aria-label="前进5秒">
+              <svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0-1 7M21 4v6h-6" /></svg>5
+            </button>
+          </div>
+          <label class="speed"
+            >播放速度<select id="speed" aria-label="播放速度">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1.0×</option>
+              <option value="2">2.0×</option>
+              <option value="4">4.0×</option>
+            </select></label
+          >
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
