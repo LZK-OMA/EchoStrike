@@ -60,6 +60,45 @@ class RoundTests(unittest.TestCase):
         self.assertEqual(row["source"], "external")
         self.assertEqual((row["start_ms"], row["onset_ms"], row["end_ms"]), (1500, 1700, 2920))
 
+    def test_calls_cli_preserves_raw_caption_and_records_dictionary(self):
+        track = self.tone()
+        track.rename(self.root / "p01.wav")
+        weights = self.root / "dummy.pt"
+        weights.touch()
+        argv = ["asr", "--tracks", str(self.root), "--match", str(HERE / "match.json"),
+                "--round", "1", "--team", "alpha", "--model", str(weights),
+                "--output", str(self.out), "--calls"]
+        text = "A大两名，中门有人"
+        with patch("sys.argv", argv), patch("builtins.print"), \
+                patch("src.asr.__main__.WhisperBaseline") as decoder:
+            decoder.return_value.device = "cpu"
+            decoder.return_value.return_value = text
+            main()
+        row, = self.rows()
+        self.assertEqual((row["raw_text"], row["text"]), (text, text))
+        self.assertEqual(row["calls"], [{"location": "long_a", "count": 2},
+                                        {"location": "mid_doors", "count": None}])
+        self.assertEqual(read_json(self.out / "run.json")["nlu"],
+                         {"map": "de_dust2", "dictionary_version": "1.0", "calls": 2})
+
+    def test_calls_reject_wrong_map_before_creating_output(self):
+        self.match["map"] = "another_map"
+        with self.assertRaisesRegex(ValueError, "de_dust2"):
+            export_round(self.match, "alpha", 1, {}, self.out, None, with_calls=True)
+        self.assertFalse(self.out.exists())
+
+    def test_correction_precedes_nlu_and_preserves_original(self):
+        report = export_round(self.match, "alpha", 1, {"p01": self.tone()}, self.out,
+                              lambda _: "诶大两名", with_calls=True, with_correction=True)
+        row, = self.rows()
+        self.assertEqual((row["raw_text"], row["text"]), ("诶大两名", "A大两名"))
+        self.assertEqual(row["calls"], [{"location": "long_a", "count": 2}])
+        self.assertEqual(report["correction"]["changed_clips"], 1)
+        log = read_json(self.out / "corrections.jsonl")
+        self.assertEqual((log["match"], log["id"]), (row["match"], row["id"]))
+        self.assertEqual(log["decisions"][0]["replacement"], "A大")
+        self.assertNotIn("decisions", row)
+
     def test_offset_larger_than_round_start_and_clip_hard_stop(self):
         self.match["sync"]["offset_ms"] = 2500
         export_round(self.match, "alpha", 1, {"p01": self.tone()}, self.out, lambda _: "test")
