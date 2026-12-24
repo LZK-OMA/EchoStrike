@@ -245,7 +245,16 @@ states.jsonl
 roster*.json
 utterances.jsonl
 references.jsonl
+references-*.jsonl
+*-review*.jsonl
+review.html
+comparison.html
+comparison.csv
+clips.json
 !examples/asr1/utterances.jsonl
+!examples/replay/utterances.jsonl
+corrections.jsonl
+merge_windows.jsonl
 
 # Model weights and checkpoints
 /models/

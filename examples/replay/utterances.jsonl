@@ -1,0 +1,6 @@
+{"match":"m01","round":3,"id":"u01","speaker":"p01","source":"staged","audio":"audio/u01.wav","start_ms":185200,"onset_ms":185400,"end_ms":187100,"raw_text":"诶大两名","text":"A大两名","calls":[{"location":"long_a","count":2}]}
+{"match":"m01","round":3,"id":"u02","speaker":"p06","source":"staged","audio":"audio/u02.wav","start_ms":186200,"onset_ms":186400,"end_ms":188300,"raw_text":"中门有人","text":"中门有人","calls":[{"location":"mid_doors","count":null}]}
+{"match":"m01","round":3,"id":"u03","speaker":"p01","source":"staged","audio":"audio/u03.wav","start_ms":190000,"onset_ms":190200,"end_ms":191200,"raw_text":"我去A大","text":"我去A大","calls":[]}
+{"match":"m01","round":3,"id":"u04","speaker":"p01","source":"staged","audio":"audio/u04.wav","start_ms":192000,"onset_ms":192200,"end_ms":194000,"raw_text":"A大两名，中门还有一个","text":"A大两名，中门还有一个","calls":[{"location":"long_a","count":2},{"location":"mid_doors","count":1}]}
+{"match":"m01","round":3,"id":"u05","speaker":"p07","source":"staged","audio":"audio/u05.wav","start_ms":195000,"onset_ms":195200,"end_ms":196400,"raw_text":"B1有人，B1有人","text":"B1有人，B1有人","calls":[{"location":"b1","count":null}]}
+{"match":"m01","round":3,"id":"u06","speaker":"p01","source":"staged","audio":"audio/u06.wav","start_ms":197000,"onset_ms":197200,"end_ms":198400,"raw_text":"A大有人吗？","text":"A大有人吗？","calls":[]}

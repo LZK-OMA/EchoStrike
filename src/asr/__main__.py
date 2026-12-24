@@ -9,7 +9,9 @@ from pathlib import Path
 import soundfile as sf
 
 from src.audio.extract import demo_tracks, read_json, select_round
+from src.nlu.parser import DICTIONARY
 from .pipeline import export_round
+from .prompt import map_prompt
 from .whisper import WhisperBaseline
 
 
@@ -21,6 +23,10 @@ def main():
     parser.add_argument("--output", type=Path, required=True, help="新的本地结果目录")
     parser.add_argument("--model", type=Path, required=True, help="本地 Whisper 权重文件")
     parser.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
+    parser.add_argument("--calls", action="store_true", help="解析沙二字幕中的敌情点位与人数")
+    parser.add_argument("--map-prompt", action="store_true", help="使用沙二固定地图提示")
+    parser.add_argument("--correct", action="store_true", help="对明确报点启用加权拼音纠错")
+    parser.add_argument("--merge-short", action="store_true", help="合并同一玩家同回合的短句，保留原始停顿")
     sources = parser.add_mutually_exclusive_group(required=True)
     sources.add_argument("--demo", type=Path, help="DEMO 或单录像 ZIP")
     sources.add_argument("--tracks", type=Path, help="已保留静音的整场分轨目录，如 p01.wav")
@@ -51,12 +57,16 @@ def main():
                 parser.error("分轨目录不存在")
             inputs = nullcontext({p: args.tracks / f"{p}.wav" for p in members})
 
-        recognize = WhisperBaseline(args.model, args.device)
+        if args.map_prompt and match.get("map") != "de_dust2":
+            parser.error("地图提示仅支持 de_dust2")
+        prompt = map_prompt(DICTIONARY) if args.map_prompt else None
+        recognize = WhisperBaseline(args.model, args.device, initial_prompt=prompt)
         with inputs as tracks:
             report = export_round(match, args.team, args.round, tracks,
-                                  args.output, recognize, source)
+                                  args.output, recognize, source, with_calls=args.calls,
+                                  with_correction=args.correct, merge_short=args.merge_short)
         report.update(model=args.model.stem, device=recognize.device, language="zh",
-                      temperature=0, initial_prompt=None, condition_on_previous_text=False)
+                      temperature=0, initial_prompt=prompt, condition_on_previous_text=False)
         (args.output / "match.json").write_text(
             json.dumps(match, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )

@@ -1,0 +1,145 @@
+"""Text-only rules, cached captions and the shared replay fixture."""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from src.nlu import CallParser, parse_calls
+from src.nlu.__main__ import annotate
+from src.nlu.parser import DICTIONARY
+
+
+ROOT = Path(__file__).resolve().parents[1]
+REPLAY = ROOT / "examples/replay"
+
+
+def read_rows(path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+class CallTests(unittest.TestCase):
+    def check(self, text, *pairs):
+        self.assertEqual(parse_calls(text), [
+            {"location": location, "count": count} for location, count in pairs
+        ], text)
+
+    def test_all_dictionary_aliases(self):
+        data = json.loads(DICTIONARY.read_text(encoding="utf-8"))
+        for place in data["locations"]:
+            for alias in place["aliases"]:
+                with self.subTest(alias=alias):
+                    self.check(alias + "有人", (place["id"], None))
+                    self.check(alias)
+
+    def test_longest_alias_and_embedded_digits(self):
+        self.check("A大门2人，中路门一名", ("long_doors", 2), ("mid_doors", 1))
+        self.check("Ｂ １ 有人，b二还有３个", ("b1", None), ("b2", 3))
+        self.check("B1两名 B2一个", ("b1", 2), ("b2", 1))
+        self.check("B1 2个，B 2 1人", ("b1", 2), ("b2", 1))
+        self.check("B12有人")
+        self.check("Ａ 大 道有兩個，ＭｉＤ來人了", ("long_a", 2), ("mid", None))
+
+    def test_order_counts_and_multiple_clauses(self):
+        self.check("A大两名，中门还有一个", ("long_a", 2), ("mid_doors", 1))
+        self.check("A大两名中门还有一个", ("long_a", 2), ("mid_doors", 1))
+        self.check("A大两人和中门一人", ("long_a", 2), ("mid_doors", 1))
+        self.check("A大两名还有中门一个", ("long_a", 2), ("mid_doors", 1))
+        self.check("A大两名中门", ("long_a", 2))
+        self.check("A大没人中门有人", ("mid_doors", None))
+        self.check("我在中门看到仨人", ("mid_doors", 3))
+        self.check("两个A大", ("long_a", 2))
+        self.check("中门有人！A大来了仨？B小有一个人", ("mid_doors", None), ("short_b", 1))
+        self.check("两个人在中门，有人在蓝车", ("mid_doors", 2), ("blue_car", None))
+        self.check("A点有俩，CT家四个，B包点5人", ("site_a", 2), ("ct_spawn", 4), ("site_b", 5))
+        self.check("我去A大，中门两名，B1有人吗", ("mid_doors", 2))
+
+    def test_unknown_counts_are_not_one_or_zero(self):
+        for phrase in ("有人", "好几个", "来了好多人", "有敌人", "两三个", "还有一群人"):
+            self.check("中门" + phrase, ("mid_doors", None))
+
+    def test_adjacent_duplicates_only(self):
+        self.check("A大两个，A大道2人，中门有人，A大两个，A大一个",
+                   ("long_a", 2), ("mid_doors", None), ("long_a", 2), ("long_a", 1))
+        self.check("B1有人B1有人", ("b1", None))
+        self.check("中门一个一个", ("mid_doors", 1))
+        self.check("中门有人，先别动，中门有人", ("mid_doors", None), ("mid_doors", None))
+
+    def test_no_call(self):
+        for text in (
+            "", "  ", "两个两个", "有人", "A大，中门", "诶大两名", "B1", "B2", "B1 0人",
+            "我去中门", "我去A大两个人", "你们两个去A小", "我们两个人在中门",
+            "我在中门", "我在中门两个人", "你去A大我去中门两个", "两个人去A大",
+            "我去A大和中门两个人", "中门11", "B12个",
+            "A大两个人去守", "中门一个烟", "A大两个闪光弹", "蓝车一个队友", "中门有自己人",
+            "A大没人", "中门一个都没有", "B1没有人", "A大不是两个人", "中门有0个人",
+            "A大有人吗", "中门有没有人", "A大两名？", "中门有几个", "B1有人吧", "有人在中门吗",
+            "A大，两个", "今天玩得不错", "middle有人", "admin有人", "这里有人看中门",
+        ):
+            with self.subTest(text=text):
+                self.check(text)
+
+    def test_dictionary_rejects_ambiguous_aliases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "locations.json"
+            data = json.loads(DICTIONARY.read_text(encoding="utf-8"))
+            data["locations"][1]["aliases"].append("ａ 大")
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                CallParser(path)
+
+
+class CaptionTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name) / "new.jsonl"
+
+    def test_rebuild_from_text_only(self):
+        rows = read_rows(REPLAY / "utterances.jsonl")
+        source = self.out.with_name("input.jsonl")
+        # No roster, audio, states, annotations or pre-existing calls required.
+        source.write_text("\n".join(json.dumps({k: v for k, v in row.items() if k != "calls"})
+                                    for row in rows), encoding="utf-8-sig")
+        self.assertEqual(annotate(source, self.out), (6, 5))
+        self.assertEqual(read_rows(self.out), rows)
+        self.assertNotEqual(rows[0]["raw_text"], rows[0]["text"])
+        with self.assertRaises(FileExistsError):
+            annotate(source, self.out)
+        self.assertEqual(read_rows(self.out), rows)
+
+    def test_baseline_preserves_non_call_fields_and_empty_rows(self):
+        source = ROOT / "examples/asr1/utterances.jsonl"
+        rows = read_rows(source)
+        self.assertEqual(annotate(source, self.out), (3, 1))
+        rows[0]["calls"] = [{"location": "mid_doors", "count": 1}]
+        self.assertEqual(read_rows(self.out), rows)
+
+    def test_invalid_input_leaves_no_partial_output(self):
+        source = self.out.with_name("input.jsonl")
+        valid = '{"match":"m01","id":"u01","text":"B1有人"}'
+        for invalid in (valid, "{}", '{"match":"m01","id":"u02","text":null}', "bad"):
+            source.write_text(valid + "\n" + invalid, encoding="utf-8")
+            with self.assertRaises(ValueError):
+                annotate(source, self.out)
+            self.assertFalse(self.out.exists())
+
+    def test_fixture_matches_replay_roster_and_time(self):
+        match = json.loads((REPLAY / "match.json").read_text(encoding="utf-8"))
+        states = read_rows(REPLAY / "states.jsonl")
+        captions = read_rows(REPLAY / "utterances.jsonl")
+        frame_time, = {s["time_ms"] for s in states}
+        current, stale = captions[:2]
+        for row in captions:
+            self.assertEqual(row["source"], "staged")
+            self.assertEqual(row["match"], match["match"])
+            self.assertIn(row["speaker"], {s["player"] for s in states})
+            period, = [r for r in match["rounds"] if r["round"] == row["round"]]
+            self.assertTrue(period["start_ms"] <= row["start_ms"] <= row["onset_ms"]
+                            < row["end_ms"] <= period["end_ms"])
+        self.assertEqual(current["onset_ms"], frame_time)
+        side, = [s["side"] for s in states if s["player"] == current["speaker"]]
+        call, = current["calls"]
+        self.assertEqual(call["count"], len({s["player"] for s in states
+                         if s["side"] != side and s["alive"] and s["location"] == call["location"]}))
+        self.assertGreater(stale["onset_ms"] - frame_time, match["sample_ms"])
+        self.assertIsNone(stale["calls"][0]["count"])
