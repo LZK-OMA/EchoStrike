@@ -1,0 +1,21 @@
+{
+  "map": "de_dust2",
+  "version": "1.0",
+  "locations": [
+    {"id":"long_a","name":"A大","aliases":["A大","A大道","A 大"],"pronunciations":["ei da","a da"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"short_a","name":"A小","aliases":["A小","A小道","A 小"],"pronunciations":["ei xiao","a xiao"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"long_doors","name":"A门","aliases":["A门","A大门"],"pronunciations":["ei men","a men"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"site_a","name":"A包点","aliases":["A包点","A点","A区包点"],"pronunciations":["ei bao dian","a bao dian"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"blue_car","name":"蓝车","aliases":["蓝车","蓝车位"],"pronunciations":["lan che"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"l_corner","name":"L位","aliases":["L位","L 位","L点"],"pronunciations":["el wei","ai er wei"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"ninja","name":"忍者位","aliases":["忍者位","忍者点"],"pronunciations":["ren zhe wei"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"mid","name":"中路","aliases":["中路","Mid"],"pronunciations":["zhong lu"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"mid_doors","name":"中门","aliases":["中门","中路门"],"pronunciations":["zhong men"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"ct_spawn","name":"警家","aliases":["警家","CT家"],"pronunciations":["jing jia","xi ti jia"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"t_spawn","name":"匪家","aliases":["匪家","T家"],"pronunciations":["fei jia","ti jia"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"b1","name":"B1","aliases":["B1","B一","B 1"],"pronunciations":["bi yi","bi yao"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"b2","name":"B2","aliases":["B2","B二","B 2"],"pronunciations":["bi er"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"short_b","name":"B小","aliases":["B小","B小道","B 小"],"pronunciations":["bi xiao"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"site_b","name":"B包点","aliases":["B包点","B点","B区包点"],"pronunciations":["bi bao dian"],"polygon":[],"z_min":null,"z_max":null}
+  ]
+}
