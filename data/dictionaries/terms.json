@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "terms": [
+    {"id":"headshot","name":"敲头","pronunciations":["qiao tou"]},
+    {"id":"low_hp","name":"残血","pronunciations":["can xue"]},
+    {"id":"awp","name":"大狙","pronunciations":["da ju"]},
+    {"id":"flash","name":"闪光弹","pronunciations":["shan guang dan"]},
+    {"id":"smoke","name":"烟雾弹","pronunciations":["yan wu dan"]},
+    {"id":"smoke_off","name":"封烟","pronunciations":["feng yan"]},
+    {"id":"rotate_back","name":"回防","pronunciations":["hui fang"]},
+    {"id":"trade","name":"补枪","pronunciations":["bu qiang"]},
+    {"id":"plant","name":"下包","pronunciations":["xia bao"]},
+    {"id":"defuse","name":"拆包","pronunciations":["chai bao"]},
+    {"id":"save","name":"保枪","pronunciations":["bao qiang"]},
+    {"id":"push","name":"前压","pronunciations":["qian ya"]}
+  ]
+}
