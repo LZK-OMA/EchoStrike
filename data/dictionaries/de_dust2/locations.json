@@ -2,20 +2,540 @@
   "map": "de_dust2",
   "version": "1.0",
   "locations": [
-    {"id":"long_a","name":"A大","aliases":["A大","A大道","A 大"],"pronunciations":["ei da","a da"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"short_a","name":"A小","aliases":["A小","A小道","A 小"],"pronunciations":["ei xiao","a xiao"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"long_doors","name":"A门","aliases":["A门","A大门"],"pronunciations":["ei men","a men"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"site_a","name":"A包点","aliases":["A包点","A点","A区包点"],"pronunciations":["ei bao dian","a bao dian"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"blue_car","name":"蓝车","aliases":["蓝车","蓝车位"],"pronunciations":["lan che"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"l_corner","name":"L位","aliases":["L位","L 位","L点"],"pronunciations":["el wei","ai er wei"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"ninja","name":"忍者位","aliases":["忍者位","忍者点"],"pronunciations":["ren zhe wei"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"mid","name":"中路","aliases":["中路","Mid"],"pronunciations":["zhong lu"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"mid_doors","name":"中门","aliases":["中门","中路门"],"pronunciations":["zhong men"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"ct_spawn","name":"警家","aliases":["警家","CT家"],"pronunciations":["jing jia","xi ti jia"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"t_spawn","name":"匪家","aliases":["匪家","T家"],"pronunciations":["fei jia","ti jia"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"b1","name":"B1","aliases":["B1","B一","B 1"],"pronunciations":["bi yi","bi yao"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"b2","name":"B2","aliases":["B2","B二","B 2"],"pronunciations":["bi er"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"short_b","name":"B小","aliases":["B小","B小道","B 小"],"pronunciations":["bi xiao"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"site_b","name":"B包点","aliases":["B包点","B点","B区包点"],"pronunciations":["bi bao dian"],"polygon":[],"z_min":null,"z_max":null}
+    {
+      "id": "long_a",
+      "name": "A大",
+      "aliases": [
+        "A大",
+        "A大道",
+        "A 大"
+      ],
+      "pronunciations": [
+        "ei da",
+        "a da"
+      ],
+      "polygon": [
+        [
+          1268,
+          2036
+        ],
+        [
+          1788,
+          2036
+        ],
+        [
+          1788,
+          1876
+        ],
+        [
+          1600,
+          1748
+        ],
+        [
+          1600,
+          1216
+        ],
+        [
+          1260,
+          1216
+        ],
+        [
+          1240,
+          1640
+        ]
+      ],
+      "z_min": -50,
+      "z_max": 160
+    },
+    {
+      "id": "short_a",
+      "name": "A小",
+      "aliases": [
+        "A小",
+        "A小道",
+        "A 小"
+      ],
+      "pronunciations": [
+        "ei xiao",
+        "a xiao"
+      ],
+      "polygon": [
+        [
+          -256,
+          1516
+        ],
+        [
+          272,
+          1516
+        ],
+        [
+          272,
+          1956
+        ],
+        [
+          496,
+          1956
+        ],
+        [
+          496,
+          1740
+        ],
+        [
+          420,
+          1680
+        ],
+        [
+          420,
+          1352
+        ],
+        [
+          -128,
+          1352
+        ],
+        [
+          -148,
+          840
+        ],
+        [
+          -256,
+          840
+        ]
+      ],
+      "z_min": -35,
+      "z_max": 215
+    },
+    {
+      "id": "long_doors",
+      "name": "A门",
+      "aliases": [
+        "A门",
+        "A大门"
+      ],
+      "pronunciations": [
+        "ei men",
+        "a men"
+      ],
+      "polygon": [
+        [
+          528,
+          752
+        ],
+        [
+          576,
+          796
+        ],
+        [
+          576,
+          1144
+        ],
+        [
+          900,
+          1144
+        ],
+        [
+          900,
+          1204
+        ],
+        [
+          1244,
+          1204
+        ],
+        [
+          1244,
+          796
+        ],
+        [
+          772,
+          796
+        ],
+        [
+          772,
+          332
+        ],
+        [
+          528,
+          332
+        ]
+      ],
+      "z_min": -40,
+      "z_max": 125
+    },
+    {
+      "id": "site_a",
+      "name": "A包点",
+      "aliases": [
+        "A包点",
+        "A点",
+        "A区包点"
+      ],
+      "pronunciations": [
+        "ei bao dian",
+        "a bao dian"
+      ],
+      "polygon": [
+        [
+          820,
+          2740
+        ],
+        [
+          1080,
+          2740
+        ],
+        [
+          1080,
+          2844
+        ],
+        [
+          1248,
+          2844
+        ],
+        [
+          1248,
+          2340
+        ],
+        [
+          1040,
+          2340
+        ],
+        [
+          1008,
+          2428
+        ],
+        [
+          820,
+          2428
+        ]
+      ],
+      "z_min": 75,
+      "z_max": 245
+    },
+    {
+      "id": "blue_car",
+      "name": "蓝车",
+      "aliases": [
+        "蓝车",
+        "蓝车位"
+      ],
+      "pronunciations": [
+        "lan che"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "l_corner",
+      "name": "L位",
+      "aliases": [
+        "L位",
+        "L 位",
+        "L点"
+      ],
+      "pronunciations": [
+        "el wei",
+        "ai er wei"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "ninja",
+      "name": "忍者位",
+      "aliases": [
+        "忍者位",
+        "忍者点"
+      ],
+      "pronunciations": [
+        "ren zhe wei"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "mid",
+      "name": "中路",
+      "aliases": [
+        "中路",
+        "Mid"
+      ],
+      "pronunciations": [
+        "zhong lu"
+      ],
+      "polygon": [
+        [
+          -492,
+          1492
+        ],
+        [
+          -272,
+          1492
+        ],
+        [
+          -272,
+          788
+        ],
+        [
+          -488,
+          788
+        ]
+      ],
+      "z_min": -160,
+      "z_max": 70
+    },
+    {
+      "id": "mid_doors",
+      "name": "中门",
+      "aliases": [
+        "中门",
+        "中路门"
+      ],
+      "pronunciations": [
+        "zhong men"
+      ],
+      "polygon": [
+        [
+          -724,
+          2412
+        ],
+        [
+          -352,
+          2412
+        ],
+        [
+          -264,
+          2280
+        ],
+        [
+          -264,
+          2040
+        ],
+        [
+          -344,
+          1984
+        ],
+        [
+          -344,
+          1688
+        ],
+        [
+          -580,
+          1688
+        ],
+        [
+          -580,
+          2148
+        ],
+        [
+          -724,
+          2148
+        ]
+      ],
+      "z_min": -155,
+      "z_max": 45
+    },
+    {
+      "id": "ct_spawn",
+      "name": "警家",
+      "aliases": [
+        "警家",
+        "CT家"
+      ],
+      "pronunciations": [
+        "jing jia",
+        "xi ti jia"
+      ],
+      "polygon": [
+        [
+          -236,
+          2200
+        ],
+        [
+          32,
+          2220
+        ],
+        [
+          156,
+          2452
+        ],
+        [
+          352,
+          2452
+        ],
+        [
+          532,
+          2260
+        ],
+        [
+          532,
+          2068
+        ],
+        [
+          -236,
+          2068
+        ]
+      ],
+      "z_min": -155,
+      "z_max": -55
+    },
+    {
+      "id": "t_spawn",
+      "name": "匪家",
+      "aliases": [
+        "匪家",
+        "T家"
+      ],
+      "pronunciations": [
+        "fei jia",
+        "ti jia"
+      ],
+      "polygon": [
+        [
+          -1476,
+          -316
+        ],
+        [
+          -1180,
+          -480
+        ],
+        [
+          -1020,
+          -680
+        ],
+        [
+          -656,
+          -700
+        ],
+        [
+          -480,
+          -636
+        ],
+        [
+          224,
+          -636
+        ],
+        [
+          -224,
+          -864
+        ],
+        [
+          -600,
+          -1032
+        ],
+        [
+          -1280,
+          -1032
+        ],
+        [
+          -1684,
+          -760
+        ]
+      ],
+      "z_min": -20,
+      "z_max": 240
+    },
+    {
+      "id": "b1",
+      "name": "B1",
+      "aliases": [
+        "B1",
+        "B一",
+        "B 1"
+      ],
+      "pronunciations": [
+        "bi yi",
+        "bi yao"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "b2",
+      "name": "B2",
+      "aliases": [
+        "B2",
+        "B二",
+        "B 2"
+      ],
+      "pronunciations": [
+        "bi er"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "short_b",
+      "name": "B小",
+      "aliases": [
+        "B小",
+        "B小道",
+        "B 小"
+      ],
+      "pronunciations": [
+        "bi xiao"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "site_b",
+      "name": "B包点",
+      "aliases": [
+        "B包点",
+        "B点",
+        "B区包点"
+      ],
+      "pronunciations": [
+        "bi bao dian"
+      ],
+      "polygon": [
+        [
+          -2036,
+          2260
+        ],
+        [
+          -1916,
+          2440
+        ],
+        [
+          -1720,
+          2508
+        ],
+        [
+          -1720,
+          2820
+        ],
+        [
+          -1532,
+          2820
+        ],
+        [
+          -1412,
+          2736
+        ],
+        [
+          -1412,
+          2240
+        ],
+        [
+          -1592,
+          2072
+        ],
+        [
+          -1820,
+          1876
+        ],
+        [
+          -2008,
+          1876
+        ]
+      ],
+      "z_min": -30,
+      "z_max": 210
+    }
   ]
 }

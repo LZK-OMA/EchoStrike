@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1100 1100">
+  <title>Dust II · EchoStrike 战术示意图</title>
+  <desc>根据公开沙二比赛的匿名位置分布手工绘制。向右为世界 X 正方向，向上为 Y 正方向。非游戏原图。</desc>
+  <defs>
+    <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#a2c2d6" stroke-opacity=".10"/></pattern>
+    <pattern id="steps" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0H8" stroke="#758aa0" stroke-width="3"/></pattern>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V10" stroke="#9cb5ce" stroke-opacity=".22" stroke-width="4"/></pattern>
+    <linearGradient id="floor" x2="0.3" y2="1"><stop stop-color="#435569"/><stop offset="1" stop-color="#2c3d50"/></linearGradient>
+    <g id="box" fill="#203040" stroke="#64788e" stroke-width="2"><rect width="32" height="32" rx="1"/><path d="m3 3 26 26m-26 0 26-26" opacity=".48"/></g>
+    <g id="lanes" stroke-linejoin="round">
+      <!-- Western courtyard and tunnels -->
+      <path d="M73 16H115V65L138 80H223L269 106V164H253V196H287V257H262L206 304V398H166V352H132V441H193V477H293L305 445V408H482V479H358L319 547H214V620H237V781L274 850L357 956H468V855H476V775H453V731H408V665H438V622H462V419H469V388H445V277H302V235H380V182H526V221L562 235H600L637 177H722V194H870V212H918V265H930V309H855V294H708V283H628L600 310H524V388H507V411H571V390H622V415H659V299H735V411L709 439V473H581V658L609 676H654L750 724V640H798V872H753L706 907V977H667L578 1031V1098H490V1077H307L197 1042H79V942H92V856H77V683H111V609H160V568L133 552H66V467H81V348H66L42 301V230L94 186V148H122V103L73 57Z"/>
+      <!-- East route -->
+      <path d="M718 773V607L758 578V506H809V482H899V311H884V223H846V206H716V126H804V97H851V23H948L987 71L1009 157V227L1059 268V350L1015 391V539L1057 586V652H1002V702H972V757H898V667H833V615H801V725L771 773Z"/>
+      <path d="M228 111H308L339 145H458V190L394 243H242Z"/>
+      <path d="M631 228V159L693 98H754V203L731 280H633Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#lanes" fill="#101c29" stroke="#0b1520" stroke-width="20" transform="translate(0 6)"/>
+  <use xlink:href="#lanes" fill="url(#floor)" stroke="#718499" stroke-width="3.5"/>
+  <use xlink:href="#lanes" fill="url(#grid)"/>
+  <g fill="#101b27" stroke="#63768a" stroke-width="3" stroke-linejoin="round">
+    <path d="M145 110H171V153H149V181H113V166H133Z M64 264H97V304H64Z M183 303H204V344H184Z M179 202H210V230H179Z M217 159H240V191H217Z"/>
+    <path d="M277 150H306V196L264 228V207L277 195Z M341 167H368V183H341Z M400 178H443V204H400Z M452 312H462V330H452Z"/>
+    <path d="M159 470H180V493H159Z M105 507H143V528H105Z M205 492H231V505H205Z M253 521H277V542H253Z"/>
+    <path d="M116 721H145V786H116Z M150 819H169L192 866L165 876H150Z M86 910H117V935H86Z M262 979L314 1010H390V1031H274Z"/>
+    <path d="M483 722H596L622 754V901L580 928H522L512 878V825H498V752Z M548 520H555V583H548Z M450 665H473V688H450Z M614 810H645V844H614Z"/>
+    <path d="M656 707L707 731L681 781L657 769Z M735 781H772V829H742L726 812Z M663 892H691V925H663Z"/>
+    <path d="M797 542H815V565H797Z M828 504H853V531H828Z M859 589H902V628H859Z M929 626H966V666H929Z M973 519H1009V552H973Z"/>
+    <path d="M987 355H1000V394H987Z M985 242H1004V278H985Z M996 304H1033V332H996Z M889 86H908V113H889Z M857 149H881V181H857Z"/>
+    <path d="M699 148H754V171H699Z M735 108H798V130H735Z M775 181H810V195H775Z M654 180H677V193H654Z M584 267H605V285H584Z"/>
+  </g>
+  <g fill="#1e3040" stroke="#71869b" stroke-width="2">
+    <path d="M536 304H514V394H505V413H534V636L577 657V469H702V409H732V283H670V417H604V399H576V418H536Z" fill="#455a6e"/>
+    <path d="M737 203H848V226H920V286H737Z" fill="url(#hatch)"/>
+    <path d="M272 500L303 503L329 478L354 497L314 540H272Z M918 608H988V685H958V744H916Z" fill="url(#hatch)"/>
+    <path d="M669 324H728V387H669Z M684 126H722V174H684Z M483 847H511V913H483Z M139 621H198V669H139Z M927 99H984V156H927Z" fill="url(#steps)"/>
+    <path d="M458 281L479 298M520 271L493 286M295 234L313 213M258 248L279 230M753 609L768 628M788 589L810 605" stroke="#abc0d0" stroke-width="6"/>
+  </g>
+  <g opacity=".95">
+    <use xlink:href="#box" x="186" y="101"/><use xlink:href="#box" x="211" y="241"/><use xlink:href="#box" x="113" y="254"/><use xlink:href="#box" x="81" y="467"/>
+    <use xlink:href="#box" x="344" y="436"/><use xlink:href="#box" x="366" y="180"/><use xlink:href="#box" x="441" y="205"/><use xlink:href="#box" x="665" y="185"/>
+    <use xlink:href="#box" x="816" y="114"/><use xlink:href="#box" x="882" y="50"/><use xlink:href="#box" x="903" y="166"/><use xlink:href="#box" x="970" y="425"/>
+    <use xlink:href="#box" x="816" y="559"/><use xlink:href="#box" x="740" y="663"/><use xlink:href="#box" x="671" y="826"/><use xlink:href="#box" x="466" y="636"/>
+  </g>
+  <g fill="#f2be6b" fill-opacity=".12" stroke="#edc07a" stroke-width="3" stroke-dasharray="9 5">
+    <rect x="125" y="185" width="85" height="74" rx="5"/><rect x="809" y="126" width="90" height="66" rx="5"/>
+  </g>
+  <g fill="#ffda93" font-family="Arial,sans-serif" font-size="44" font-weight="800" text-anchor="middle" stroke="#493f33" stroke-width="5" paint-order="stroke"><text x="167" y="237">B</text><text x="854" y="176">A</text></g>
+</svg>
