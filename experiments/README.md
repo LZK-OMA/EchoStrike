@@ -2,6 +2,8 @@
 
 新增回合见 [ASR-4 单人和双人盲标](../docs/09-asr4-blind.md)、[实验步骤](../docs/10-asr4-experiments.md)和[开发集结果](../report/asr4-development.md)。下文仅记录已曝光的开发样本。
 
+针对 01、02、04 的第二轮优化见[中文语音模型对照](../report/asr4-chinese-models.md)和[复现说明](../report/chinese-asr-methods.md)。Qwen3-ASR、SenseVoice 和多模型选择均为独立的开发集实验。原正式测试入口仍按已冻结的 Whisper 方案执行。
+
 仅用于开发阶段比较模型。数据来自同一场比赛的首回合，已参与错误分析。语音、逐句转写和人工标注只在本地保存。
 
 ## 复现方法

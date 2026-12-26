@@ -1,5 +1,7 @@
 # EchoStrike report and held-out evaluation
 
+The [Chinese ASR comparison](asr4-chinese-models.md) is a development supplement. It covers Qwen3-ASR, SenseVoiceSmall and selection across recognizers. Its [reproduction guide](chinese-asr-methods.md) runs independently of the frozen Whisper procedure below.
+
 The [English report](EchoStrike.md) covers the problem, related methods, replay workflow, development results, errors and limitations. Its final page is the [component appendix](component-sources.md). The [development tables](asr4-development.md) give additional counts and timings. The actual match clock remains unverified. Figure 2 uses a synthetic match.
 
 Run all commands from the EchoStrike repository root in PowerShell. The report can be built from the checked-in files without access to recordings, model weights or labels.
