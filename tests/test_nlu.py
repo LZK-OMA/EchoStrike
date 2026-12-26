@@ -94,6 +94,18 @@ class CallTests(unittest.TestCase):
                        "我去B2上一个", "A小一把枪", "中门至少一个吗", "中路给个烟"):
             self.check(phrase)
 
+    def test_arrival_warnings_without_friendly_subject(self):
+        self.check("B进了，B进了啊", ("site_b", None))
+        self.check("小道上了小道上了，A小来了", ("short_a", None))
+        self.check("B通，B1来了，B1", ("b1", None))
+        self.check("小道来了，很快啊", ("short_a", None))
+        self.check("B2进了，中门进了两个", ("b2", None), ("mid_doors", 2))
+        self.assertTrue(CallParser().has_location("Ｂ進了"))
+        for text in ("B", "B没进", "B没见", "B进了吗", "B进了？", "B进了烟",
+                     "我B进了", "我小道上了", "咱们小道来了", "小道能上", "小道上了个烟",
+                     "别去小道", "我们进了B", "看好小道", "小道上了没", "我去B1了"):
+            self.check(text)
+
     def test_order_counts_and_multiple_clauses(self):
         self.check("A大两名，中门还有一个", ("long_a", 2), ("mid_doors", 1))
         self.check("A大两名中门还有一个", ("long_a", 2), ("mid_doors", 1))

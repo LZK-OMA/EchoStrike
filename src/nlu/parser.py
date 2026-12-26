@@ -29,6 +29,10 @@ _SNIPER = re.compile(r"(?:有|是)?(?:[一1那]把)?(?:狙(?:击手)?|g)(?:刚�
 # Match only complete clauses after a known location. HP, gun counts and
 # minimum quantities never imply an exact number of opponents.
 _PRESENCE = re.compile(r"(?:至少[一1](?:个|人|名)?(?:人)?|[一1]滴(?:血)?|残血|很多|好多人)[了啊呀]*")
+_ARRIVAL = re.compile(r"(?:来了|上了|进了)[啊呀啦]*")
+# The short form B means site B only in this complete arrival warning.
+# Do not add B as a global alias, which would also match B1, B2 and chat.
+_B_ENTRY = re.compile(r"b进了[啊呀啦]*")
 _MOVING = re.compile(rf"(?:还|又)?(?:上来|上去|过去|回来|回|顶|去了|摸过来|过来|上)了?{_QUANTITY}(?:包匪)?")
 _CARRIER = re.compile(rf"{_NUMBER}(?:个|名)?包匪")
 _BEFORE = re.compile(
@@ -120,6 +124,9 @@ class CallParser:
 
     def _clause(self, clause):
         """Yield None for non-reports so only immediate repetitions collapse."""
+        if _B_ENTRY.fullmatch(clause) and "b包点" in self.aliases:
+            yield {"location": self.aliases["b包点"], "count": None}
+            return
         places = list(self.locations.finditer(clause))
         if not places or _QUESTION.search(clause):
             yield None
@@ -155,7 +162,7 @@ class CallParser:
             else:
                 evidence = (_after_location(phrase) or _MOVING.fullmatch(phrase)
                             or _CARRIER.fullmatch(phrase))
-            if evidence or _SNIPER.fullmatch(phrase.strip()) or _PRESENCE.fullmatch(phrase.strip()):
+            if evidence or any(rule.fullmatch(phrase.strip()) for rule in (_SNIPER, _PRESENCE, _ARRIVAL)):
                 yield {"location": self.aliases[place.group()],
                        "count": _count(evidence) if evidence else None}
             else:
@@ -178,7 +185,10 @@ class CallParser:
         return calls
 
     def has_location(self, text):
-        return bool(self.locations.search(_normalize(text)))
+        text = _normalize(text)
+        return bool(self.locations.search(text)) or (
+            "b包点" in self.aliases and any(_B_ENTRY.fullmatch(part) for part, _ in _CLAUSE.findall(text))
+        )
 
 
 @cache

@@ -4,14 +4,14 @@
 
 ## 1. 确认开发集版本
 
-`$root` 下单人版 01、02、04 共 435 段。第 1 回合的 17 段预实验已曝光，程序按清单排除。先在副本清理旧版空选择框和确认过的别名，保留原始文件与修改记录。下面以已有的开发副本为例。复核后将 `$files` 最后一项换成新导出，再指定新的输出目录。不要直接覆盖旧的标签或模型结果。
+`$root` 下单人版 01、02、04 共 435 段。第 1 回合的 17 段预实验已曝光，程序按清单排除。保留原始导出与修改记录。dev-v3 包含复核后的原始 04，dev-v4 在副本中应用最新队内口径。下方用 dev-v4 的输入复算。每次换用新的输出目录。
 
 ~~~powershell
 $root = Join-Path (Get-Location) 'outputs\ASR4-Dust2'
 $data = "$root\dataset"
 $run = "$root\runs\dev-next"
 $files = foreach ($b in '01','02','04') {
-    "$root\runs\dev-v2\inputs\dust2-solo-$b-LZK-OMA-rules.jsonl"
+    "$root\runs\dev-v4\inputs\dust2-solo-$b-LZK-OMA-rules.jsonl"
 }
 python -m experiments.asr4_data --dataset $data --pages "$root\solo" --split dev --inputs $files --output "$run\labels"
 ~~~
@@ -79,4 +79,6 @@ python -m experiments.asr4_replay --dataset $data --replay "$root\replay" --pred
 python -m src.replay "$run\replay-r07"
 ~~~
 
-先完成 04 复核，更新开发集评分，再固定词典、模型、提示、回退、纠错、切分、解析规则和代码版本。测试集 03、05 只在此后盲标和运行一次。回收时用 `--split test` 和对应两份导出，解码及合并命令也显式指定 `--split test`，结果单独存放。即使测试结果较弱也要如实记录。
+开发复核后固定测试方案。主方案采用 Small E 逐段识别。Small 和 large-v3-turbo 均测试 A～E，Medium 仅测试 A、C。同人合并对照使用三种模型的 A、C 和前两种模型的 B、D。合并与 E 不叠加。保存词典、模型、提示、回退、纠错、切分、解析规则和代码版本到本机 `runs/dev-v4/test-plan.json`。
+
+按顺序独立盲标 03、05，每批一份完整导出。回收时用 `--split test` 和对应两份导出，解码及合并命令也显式指定 `--split test`。正式测试只运行固定方案一次，结果单独存放。即使测试结果较弱也要如实记录。
