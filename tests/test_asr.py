@@ -15,6 +15,7 @@ from src.asr.__main__ import main
 from src.asr.pipeline import export_round
 from src.audio.extract import demo_tracks, read_json, select_round
 from src.audio.segments import segments
+from src.nlu.parser import DICTIONARY
 
 
 class RoundTests(unittest.TestCase):
@@ -79,7 +80,8 @@ class RoundTests(unittest.TestCase):
         self.assertEqual(row["calls"], [{"location": "long_a", "count": 2},
                                         {"location": "mid_doors", "count": None}])
         self.assertEqual(read_json(self.out / "run.json")["nlu"],
-                         {"map": "de_dust2", "dictionary_version": "1.0", "calls": 2})
+                         {"map": "de_dust2", "dictionary_version": read_json(DICTIONARY)["version"],
+                          "calls": 2})
 
     def test_calls_reject_wrong_map_before_creating_output(self):
         self.match["map"] = "another_map"

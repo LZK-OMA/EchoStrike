@@ -14,7 +14,7 @@ from pathlib import Path
 import soundfile as sf
 from rapidfuzz.distance import Levenshtein
 
-from experiments.compare_models import normalize
+from experiments.compare_models import PILOT_DICTIONARY, normalize
 from src.asr.merge import MergePolicy, decode_window, plan_windows, window_audio
 from src.asr.whisper import WhisperBaseline
 from src.correction import Corrector
@@ -128,7 +128,7 @@ def evaluate(windows, labels, predictions, field, reference_key="transcript"):
     return totals
 
 
-def benchmark(model, windows, clips, combined, labels, device, repeats):
+def benchmark(model, windows, clips, combined, labels, device, repeats, dictionary=PILOT_DICTIONARY):
     import torch
     import whisper
 
@@ -137,7 +137,7 @@ def benchmark(model, windows, clips, combined, labels, device, repeats):
     if digest != whisper._MODELS[model.stem].split("/")[-2]:
         raise ValueError(f"Unexpected model digest for {model.stem}")
     decoder = WhisperBaseline(model, device)
-    corrector = Corrector()
+    corrector = Corrector(dictionary)
     decoder.timed(next(iter(clips.values())))
     config = dict(model=model.stem, sha256=digest, torch=torch.__version__, whisper=whisper.__version__,
                   device=device, gpu=torch.cuda.get_device_name() if device == "cuda" else None,
@@ -185,6 +185,7 @@ def main():
         cli.add_argument(f"--{name}", type=Path, required=True)
     cli.add_argument("--models", type=Path, nargs="+", required=True)
     cli.add_argument("--repeats", type=int, default=3)
+    cli.add_argument("--dictionary", type=Path, default=PILOT_DICTIONARY)
     cli.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     args = cli.parse_args()
     if args.output.exists() or args.repeats < 1:
@@ -201,7 +202,8 @@ def main():
     (args.output / "inputs.json").write_text(json.dumps(inputs, indent=2), encoding="utf-8")
     rows = []
     for model in args.models:
-        result = benchmark(model, windows, clips, combined, labels, args.device, args.repeats)
+        result = benchmark(model, windows, clips, combined, labels, args.device, args.repeats,
+                           args.dictionary)
         path = args.output / f"{model.stem}.json"
         path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         rows.extend(result["summary"])

@@ -1,9 +1,9 @@
 {
   "map": "de_dust2",
-  "version": "1.0",
+  "version": "1.2",
   "locations": [
     {"id":"long_a","name":"A大","aliases":["A大","A大道","A 大"],"pronunciations":["ei da","a da"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"short_a","name":"A小","aliases":["A小","A小道","A 小"],"pronunciations":["ei xiao","a xiao"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"short_a","name":"A小","aliases":["A小","A小道","A 小","小道"],"pronunciations":["ei xiao","a xiao","xiao dao"],"polygon":[],"z_min":null,"z_max":null},
     {"id":"long_doors","name":"A门","aliases":["A门","A大门"],"pronunciations":["ei men","a men"],"polygon":[],"z_min":null,"z_max":null},
     {"id":"site_a","name":"A包点","aliases":["A包点","A点","A区包点"],"pronunciations":["ei bao dian","a bao dian"],"polygon":[],"z_min":null,"z_max":null},
     {"id":"blue_car","name":"蓝车","aliases":["蓝车","蓝车位"],"pronunciations":["lan che"],"polygon":[],"z_min":null,"z_max":null},
@@ -16,6 +16,16 @@
     {"id":"b1","name":"B1","aliases":["B1","B一","B 1"],"pronunciations":["bi yi","bi yao"],"polygon":[],"z_min":null,"z_max":null},
     {"id":"b2","name":"B2","aliases":["B2","B二","B 2"],"pronunciations":["bi er"],"polygon":[],"z_min":null,"z_max":null},
     {"id":"short_b","name":"B小","aliases":["B小","B小道","B 小"],"pronunciations":["bi xiao"],"polygon":[],"z_min":null,"z_max":null},
-    {"id":"site_b","name":"B包点","aliases":["B包点","B点","B区包点"],"pronunciations":["bi bao dian"],"polygon":[],"z_min":null,"z_max":null}
+    {"id":"site_b","name":"B包点","aliases":["B包点","B点","B区包点","B包"],"pronunciations":["bi bao dian","bi bao"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"barrels","name":"油桶","aliases":["油桶","油桶位"],"pronunciations":["you tong","you tong wei"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"sand","name":"沙地","aliases":["沙地","砂地"],"pronunciations":["sha di"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"b_tunnels","name":"B通","aliases":["B通","B 通","B洞","B通道","B隧道"],"pronunciations":["bi tong","bi dong","bi tong dao","bi sui dao"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"b_doors","name":"B门","aliases":["B门","B 门","B双门","B门口"],"pronunciations":["bi men","bi shuang men","bi men kou"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"x_box","name":"X箱","aliases":["X箱","X 箱","Xbox","X Box","叉箱","艾克斯箱"],"pronunciations":["ai ke si xiang","cha xiang"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"dog_hole","name":"狗洞","aliases":["狗洞","B狗洞","B窗"],"pronunciations":["gou dong","bi gou dong","bi chuang"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"under_platform","name":"台下","aliases":["台下"],"pronunciations":["tai xia"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"a_ramp","name":"A斜坡","aliases":["A斜坡","A斜","A点斜坡"],"pronunciations":["ei xie po","a xie po","ei xie","a xie","ei dian xie po"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"dark_path","name":"暗道","aliases":["暗道"],"pronunciations":["an dao"],"polygon":[],"z_min":null,"z_max":null},
+    {"id":"backyard","name":"后花园","aliases":["后花园","后花","T家斜坡"],"pronunciations":["hou hua yuan","hou hua","ti jia xie po"],"polygon":[],"z_min":null,"z_max":null}
   ]
 }

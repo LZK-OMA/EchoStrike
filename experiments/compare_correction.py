@@ -10,10 +10,10 @@ from pathlib import Path
 
 from rapidfuzz.distance import Levenshtein
 
-from experiments.compare_models import normalize, score
+from experiments.compare_models import PILOT_DICTIONARY, normalize, score
 from src.asr.prompt import map_prompt
 from src.correction import Corrector
-from src.nlu.parser import DICTIONARY, CallParser
+from src.nlu.parser import DICTIONARY
 
 
 MODELS = ("small", "medium", "large-v3-turbo")
@@ -24,12 +24,12 @@ def edits(reference, text):
     return Levenshtein.distance(normalize(reference), normalize(text))
 
 
-def load_runs(baseline, prompted):
+def load_runs(baseline, prompted, dictionary=DICTIONARY):
     """Check all six inputs before scoring or creating any outputs."""
     expected = None
     runs = {}
     for model in MODELS:
-        for group, root, prompt in (("A", baseline, None), ("B", prompted, map_prompt(DICTIONARY))):
+        for group, root, prompt in (("A", baseline, None), ("B", prompted, map_prompt(dictionary))):
             raw = (root / f"{model}.json").read_bytes()
             data = json.loads(raw.decode("utf-8-sig"))
             meta, clips = data["summary"], data["clips"]
@@ -119,8 +119,8 @@ def aggregate(stats):
 def run(baseline, prompted, output, corrector):
     if output.exists():
         raise FileExistsError("Use a new output directory")
-    runs = load_runs(baseline, prompted)
-    parser = CallParser()
+    parser = corrector.parser
+    runs = load_runs(baseline, prompted, parser.dictionary)
     results = {}
     for model in MODELS:
         for group, source in (("A", "A"), ("B", "B"), ("C", "A"), ("D", "B")):
@@ -147,9 +147,10 @@ def main():
     cli.add_argument("--output", required=True, type=Path, help="New private output directory")
     cli.add_argument("--max-distance", type=float, default=0.18)
     cli.add_argument("--min-margin", type=float, default=0.10)
+    cli.add_argument("--dictionary", type=Path, default=PILOT_DICTIONARY)
     args = cli.parse_args()
     try:
-        corrector = Corrector(max_distance=args.max_distance, min_margin=args.min_margin)
+        corrector = Corrector(args.dictionary, max_distance=args.max_distance, min_margin=args.min_margin)
         rows = run(args.baseline, args.prompted, args.output, corrector)
     except (OSError, ValueError, KeyError) as exc:
         cli.error(str(exc))

@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src data:; base-uri 'none'; form-action 'none'">
+<title>EchoStrike · 沙二语音盲标</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182434;--muted:#52647b;--line:#dbe3ec;--accent:#365ccc;--pale:#edf2ff;--green:#08745c;--edge:16px}
+body{margin:0;background:#f3f6fa;color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header{background:white;border-bottom:1px solid var(--line)}
+header>div,main{max-width:1160px;margin:auto;padding:0 24px}
+header>div,.row,nav,.actions,.brand,.wrap{display:flex;align-items:center;gap:10px}
+header>div,.row{justify-content:space-between}
+header>div{min-height:72px;flex-wrap:wrap;padding-block:12px}
+.brand{font-size:21px;letter-spacing:-.5px;font-weight:750}
+.brand svg{background:var(--accent);border-radius:10px}
+.brand small{padding-left:14px;border-left:1px solid var(--line);margin-left:5px;font-weight:500;letter-spacing:0}
+small,.hint,#storage{font-size:13px;color:var(--muted)}
+#storage{margin-right:8px;color:var(--green)}
+main{display:grid;grid-template-columns:284px minmax(0,1fr);gap:24px;padding-block:28px;align-items:start}
+aside,article,details{background:white;border:1px solid var(--line);border-radius:var(--edge);box-shadow:0 3px 8px #143a6805}
+aside{padding:22px;position:sticky;top:18px}
+article{padding:24px 28px}
+details{margin-top:14px;padding:14px 20px;color:var(--muted);font-size:14px}
+details p{margin:8px 0}
+summary{cursor:pointer;font-weight:600;color:var(--ink)}
+h1,h2,p{margin:0}
+h1{font-size:23px;line-height:1.35}
+h2{font-size:17px}
+button,input,textarea,select{color:inherit;font:inherit}
+button,select{background:#fff;border:1px solid #ced9e5;border-radius:9px;min-height:38px;padding:7px 14px;cursor:pointer;line-height:1.4}
+button:hover:not(:disabled),select:hover{background:var(--pale);border-color:#829de7}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #91afff;outline-offset:2px}
+.primary,button.primary:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:white;font-weight:600}
+button.primary:hover:not(:disabled){background:#2847ae}
+.actions button{font-size:14px;padding-inline:12px}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:#3852a3;background:var(--pale);border-radius:6px;padding:3px 9px}
+#stats{margin-top:22px;align-items:baseline}
+#stats b{font-size:28px;line-height:1}
+progress{display:block;appearance:none;width:100%;height:6px;border:0;margin:12px 0 18px;border-radius:10px;overflow:hidden}
+progress::-webkit-progress-bar{background:#e9eef6}
+progress::-webkit-progress-value{background:var(--accent)}
+progress::-moz-progress-bar{background:var(--accent)}
+#legend{display:flex;justify-content:space-between;gap:4px;font-size:12px;color:var(--muted)}
+#legend span:before{display:inline-block;content:"";width:8px;height:8px;border-radius:50%;background:var(--color);margin-right:4px}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:19px -4px 15px;padding:4px;max-height:40vh;overflow:auto}
+#grid button{padding:0;font-size:14px;min-height:36px;background:#f5f7fb;border:1px solid transparent;color:#4f6078;border-radius:7px}
+#grid button.ok{background:#ddf6ed;color:#03654d}
+#grid button.review{background:#fff0cf;color:#955601}
+#grid button.exclude{background:#eeeaf3;color:#695375;text-decoration:line-through}
+#grid button.draft{border:1px dashed #91a4d9}
+#grid button[aria-current=true]{background:var(--accent);color:#fff;font-weight:700}
+#grid button:hover{border-color:var(--accent)}
+#pending{width:100%;color:var(--accent);font-size:14px}
+.footnote{font-size:13px;margin-top:18px;border-top:1px solid var(--line);padding-top:15px;color:var(--muted)}
+.topline{margin-bottom:17px}
+nav button{min-height:34px;padding:5px 11px;font-size:14px}
+.player{background:#152641;color:white;padding:20px 22px 14px;border-radius:14px}
+.player .wrap{gap:18px}
+#play{height:54px;width:54px;flex:none;border-radius:50%;padding:0;display:grid;place-items:center;border:0;color:#122442;background:#78ebd7}
+#play:hover{background:#b0f8e9}
+#play svg{width:26px;height:26px;fill:currentColor}
+canvas{display:block;width:100%;height:68px;cursor:pointer;min-width:0;touch-action:none}
+.controls{margin-top:12px;font-size:14px}
+.controls button,.controls select{padding:4px 9px;min-height:31px;font-size:13px;background:transparent;border:1px solid #506079;border-radius:7px;color:#e6ebf5}
+.controls button:hover:not(:disabled),.controls [aria-pressed=true]{color:#9ff3de;border-color:#72d7ca;background:#274656}
+.controls select option{color:var(--ink)}
+#clock{color:#dbe7ff;font:14px Consolas,monospace;white-space:nowrap}
+.label{display:block;font-weight:600;margin:19px 0 8px}
+textarea,input[type=text],input[type=number]{width:100%;padding:10px 12px;border:1px solid #cbd6e3;border-radius:9px;background:#fcfdff}
+textarea{font-size:17px;resize:vertical;min-height:82px;display:block}
+::placeholder{color:#74839a;font-size:14px}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices button{font-size:14px;padding:8px 16px}
+.choices [aria-pressed=true]{color:#294bb5;background:var(--pale);border-color:var(--accent);font-weight:600}
+.bottom{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.bottom .primary{min-height:44px;padding:10px 22px}
+#callbox{margin-top:12px;background:#f4f7fc;padding:12px;border-radius:10px}
+#mentionbox{margin-top:10px;background:#f4f7fc;padding:12px;border-radius:10px}
+#mentions{margin-top:8px;gap:6px}
+#mentions button{padding:5px 10px;min-height:32px;flex:none;font-size:14px}
+#mentions .alias{font-size:12px;color:var(--muted);font-weight:400}
+#mentions [aria-pressed=true] .alias{color:inherit}
+#callbox .wrap{margin-bottom:8px}
+#callbox input{max-width:155px;min-width:60px;height:38px}
+#add{color:var(--accent);font-size:14px}
+#note{margin-top:12px;font-size:14px}
+#message{color:#a9470b;font-size:14px;margin-top:12px}
+#message:empty{display:none}
+kbd{background:#f3f6fb;border:1px solid var(--line);border-radius:4px;padding:1px 4px;font:12px Consolas,monospace;color:var(--muted)}
+[hidden]{display:none!important}
+@media(min-width:741px) and (max-height:820px){
+  header>div{min-height:58px;padding-block:8px}main{padding-block:14px}
+  article{padding-block:15px}.topline{margin-bottom:10px}.player{padding-block:12px}
+  .controls{margin-top:6px}canvas{height:54px}.label{margin:12px 0 5px}
+  textarea{min-height:65px;padding-block:6px}.bottom{margin-top:12px;padding-top:12px}
+  #grid{max-height:33vh}
+}
+@media(max-width:900px){
+  main{grid-template-columns:236px minmax(0,1fr);gap:14px;padding:16px}
+  article,aside{padding:16px} #grid{gap:5px} .choices button{padding:8px 11px}
+  .bottom .hint{display:none}.bottom{justify-content:flex-end}.player{padding:14px}
+}
+@media(max-width:740px){
+  header>div{padding:12px 14px}.brand{font-size:18px}#storage{margin:0;font-size:12px}
+  main{display:flex;flex-direction:column;padding:10px;align-items:stretch}
+  .actions{gap:6px;flex-wrap:wrap}.actions button{font-size:13px;padding:5px 9px;min-height:34px}
+  aside{position:static;display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:12px 15px}
+  aside .row{justify-content:flex-start}#stats{margin:0}#stats b{font-size:20px}#percent,.footnote{display:none}
+  progress,#legend,#grid,#pending{grid-column:1/-1}progress{margin:0;height:4px}
+  #grid{display:flex;overflow:auto;margin:0;gap:6px;scrollbar-width:thin;padding:1px 0 4px}
+  #grid button{min-width:38px;min-height:33px}#pending{padding:4px;min-height:28px}
+  .choices button{font-size:13px;flex:1;padding:7px 5px;white-space:nowrap}
+  .choices{gap:5px}h1{font-size:20px}h2{font-size:15px}.player .wrap{gap:8px}
+  #play{width:44px;height:44px}#clock{font-size:12px}.controls{flex-wrap:wrap;gap:5px}
+  .controls button,.controls select{padding:4px 6px}nav{gap:4px}nav button{padding:4px 7px}
+  .bottom .primary{width:100%}.label{margin-top:14px}#callbox select{max-width:42%;padding:6px}
+  #callbox button{white-space:nowrap}#callbox .wrap{gap:5px}#callbox input{padding:6px}
+}
+</style>
+</head>
+<body>
+<header><div>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M7 15v5m5-10v14m5-18v22m5-16v10m5-7v4" stroke="white" stroke-width="2.6" stroke-linecap="round"/></svg>
+    EchoStrike <small>沙二语音盲标</small>
+  </div>
+  <div class="actions">
+    <span id="storage" role="status"></span>
+    <button id="import">导入进度</button><input type="file" id="file" accept=".json,.jsonl" hidden>
+    <button id="backup">备份草稿</button>
+    <button class="primary" id="export">导出标注</button>
+  </div>
+</div></header>
+<main>
+  <aside>
+    <div class="row"><h2 id="batch"></h2><span id="rater" class="tag"></span></div>
+    <div class="row" id="stats"><div><b id="done"></b><small id="total"></small></div><small id="percent"></small></div>
+    <progress id="bar" aria-label="标注进度"></progress>
+    <div id="legend">
+      <span style="--color:#15a07d" id="ok"></span>
+      <span style="--color:#e59c29" id="review"></span>
+      <span style="--color:#93789f" id="exclude"></span>
+    </div>
+    <div id="grid" aria-label="选择片段"></div>
+    <button id="pending">跳到下一个未完成</button>
+    <p class="footnote">原声仅供组内使用。进度只保存在当前浏览器，换设备或移动文件前请备份草稿。</p>
+  </aside>
+  <section>
+    <article>
+      <div class="row topline">
+        <h1 id="title"></h1>
+        <nav><button id="prev">← 上一段</button><button id="next">下一段 →</button></nav>
+      </div>
+      <div class="player">
+        <audio id="sound" preload="auto"></audio>
+        <div class="wrap">
+          <button id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path id="symbol" d="M7 4L21 12L7 20Z"/></svg></button>
+          <canvas id="wave" role="slider" aria-label="播放位置" tabindex="0" aria-valuemin="0" aria-valuemax="100"></canvas>
+        </div>
+        <div class="row controls">
+          <span id="clock"></span>
+          <div class="wrap">
+            <button id="again">重听</button><button id="loop" aria-pressed="false">循环</button>
+            <select id="speed" aria-label="播放速度"><option value="0.65">0.65×</option><option value="0.8">0.8×</option><option value="1" selected>1.0×</option><option value="1.25">1.25×</option></select>
+          </div>
+        </div>
+      </div>
+      <label class="label" for="text">原话听写</label>
+      <textarea id="text" rows="2" placeholder="按听到的内容记录，保留重复和口头语。听不清的部分请勿猜测。"></textarea>
+      <div class="label">点位与敌情</div>
+      <div class="choices" id="kind" role="group" aria-label="点位与敌情">
+        <button data-value="none">无点位词</button><button data-value="mention">提到点位，无敌情</button><button data-value="call">明确敌情报点</button>
+      </div>
+      <small id="placeHint" hidden>同一选项内的叫法共用一个点位。听写保留原话，拿不准所指位置时请标待复核。</small>
+      <div id="mentionbox" hidden>
+        <small>可选一处或多处。这里只记地名，不计入敌情。</small>
+        <div class="choices" id="mentions" role="group" aria-label="提到的点位（选填）"></div>
+      </div>
+      <div id="callbox" hidden>
+        <div id="calls"></div>
+        <button id="add">＋ 添加报点</button>
+        <small>人数不明确时留空，重复的相同报点只记一次。</small>
+      </div>
+      <div class="label">标注状态</div>
+      <div class="choices" id="status" role="group" aria-label="标注状态">
+        <button data-value="ok">可用</button><button data-value="review">待复核</button><button data-value="exclude">排除</button>
+      </div>
+      <input id="note" aria-label="备注或原因" type="text" placeholder="备注（选填）">
+      <div id="message" role="alert"></div>
+      <div class="row bottom">
+        <span class="hint"><kbd>Alt</kbd> + <kbd>R</kbd> 重听　<kbd>Ctrl</kbd> + <kbd>Enter</kbd> 确认并继续</span>
+        <button class="primary" id="confirm">确认并继续 →</button>
+      </div>
+    </article>
+    <details><summary>盲标规则与操作说明</summary>
+      <p>先独立听写，再标点位。不要参考队友答案、模型输出或比赛画面，不跨片段补全。<span id="workflow">第 01 批双方独立完成后，按相同序号对照分歧，再分工。</span></p>
+      <p>只记录明确带地点的敌情。问句、己方行动、否定陈述和单独地名都不算敌情。选「提到点位，无敌情」可以单独标记地名。单报人数不补地点。</p>
+      <p>听到「B通」不推断为 B1 或 B2，听到「沙地」不代填中门。「油桶」可能指多处，按原话记录，不猜区域。</p>
+      <p>「A斜」选 A斜坡，「后花」选后花园。「X箱」和中门分开选，「台下」不代填警家。不同叫法指同一处时，同一次报点只记一遍。</p>
+      <p>一段可有多个报点。按说话顺序添加，人数只填明确的正整数。地点不在选项中时，保留原话并标待复核，在备注写明原因。</p>
+      <p>听不清关键词或切片不完整时选待复核。纯噪声等无法评估的片段可排除。两种情况都要写原因，可不填听写或点位。</p>
+      <p>修改已确认的内容会退回草稿。未全部确认时可备份 JSON，全部确认后导出 JSONL。两种文件都能在同一任务中导入。离线文件含原声，请勿公开。</p>
+    </details>
+  </section>
+</main>
+<script id="payload" type="application/json">__PAYLOAD__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const {task, batch, rater, clips, locations, aliases={}, solo=false} = JSON.parse($("payload").textContent);
+const filename = (solo ? "dust2-solo-" : "dust2-") + batch + "-" + rater;
+const storageKey = "echostrike:asr4:" + task;
+const num = i => String(i + 1).padStart(clips.length > 99 ? 3 : 2, "0");
+const empty = () => ({transcript:"", kind:"", status:"ok", calls:[], note:"", confirmed:false});
+let rows = clips.map(empty), index = 0;
+const current = () => rows[index];
+const audio = $("sound"), wave = $("wave");
+$("rater").textContent = solo ? "单人 · " + rater : rater;
+if (solo) $("workflow").textContent = "单人模式无需等待其他人。每批只导出一次，先完成 01、02、04，定好识别方案后再听 03、05。";
+$("batch").textContent = "第 " + batch + " 批";
+document.title = (solo ? "单人盲标 " : "盲标 ") + batch + " · " + rater + " | EchoStrike";
+$("bar").max = clips.length;
+$("total").textContent = " / " + clips.length + " 已确认";
+
+function errorFor(row) {
+  if (row.status === "ok" && !row.transcript.trim()) return "可用片段需要填写原话。";
+  if (row.status === "ok" && !row.kind) return "请选择是否提到了点位或敌情。";
+  if (row.status !== "ok" && !row.note.trim()) return "请在备注中写明待复核或排除的原因。";
+  if (row.kind !== "call" && row.calls.length) return "报点与当前分类不一致，请重新选择。";
+  if (row.kind === "call") {
+    if (!row.calls.length || row.calls.some(c => !Object.hasOwn(locations,c.location)))
+      return "请为每一条报点选择地点。地点不明可取消报点选择并标待复核。";
+    if (row.calls.some(c => c.count !== null && !(Number.isSafeInteger(c.count) && c.count > 0)))
+      return "人数请填正整数，不明确时留空。";
+    if (new Set(row.calls.map(c => c.location + "/" + c.count)).size !== row.calls.length)
+      return "重复的相同报点只记一次。";
+  }
+  return "";
+}
+function record(row,i) {
+  return {task, batch, rater, token:clips[i].token, status:row.status,
+    transcript:row.transcript.trim(), has_location:row.kind ? row.kind !== "none" : null,
+    ...(row.kind === "mention" && row.mentions?.length ? {mentioned_locations:row.mentions} : {}),
+    calls:row.kind === "call" ? row.calls : [], note:row.note.trim()};
+}
+function save() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({task,index,rows}));
+    $("storage").textContent = "✓ 本机已保存";
+    $("storage").style.color = "";
+  } catch {
+    $("storage").textContent = "无法自动保存，请备份";
+    $("storage").style.color = "#a9470b";
+  }
+}
+function validRow(r) {
+  return typeof r?.transcript === "string" && typeof r.note === "string" &&
+    ["","none","mention","call"].includes(r.kind) && ["ok","review","exclude"].includes(r.status) &&
+    typeof r.confirmed === "boolean" && Array.isArray(r.calls) &&
+    (r.mentions === undefined || (Array.isArray(r.mentions) &&
+      (!r.mentions.length || r.kind === "mention") && new Set(r.mentions).size === r.mentions.length &&
+      r.mentions.every(id => typeof id === "string" && Object.hasOwn(locations,id)))) &&
+    (r.kind === "call") === !!r.calls.length &&
+    r.calls.every(c => (c.location === "" || Object.hasOwn(locations,c.location)) &&
+      (c.count === null || typeof c.count === "number")) && (!r.confirmed || !errorFor(r));
+}
+// An older review page could leave an empty selector behind after choosing "none".
+function clearLegacyPlaceholder(row) {
+  const c = row.calls?.[0];
+  if (Array.isArray(row.calls) && row.calls.length === 1 && c?.location === "" &&
+      c.count === null && Object.keys(c).length === 2) row.calls = [];
+}
+function checkDraft(d) {
+  if (Array.isArray(d.rows)) {
+    for (const row of d.rows) if (row?.kind === "none") clearLegacyPlaceholder(row);
+  }
+  if (d.task !== task || !Number.isInteger(d.index) || d.index < 0 || d.index >= clips.length ||
+      !Array.isArray(d.rows) || d.rows.length !== clips.length || !d.rows.every(validRow))
+    throw Error("草稿有误或不属于当前任务。");
+  return d;
+}
+function refresh() {
+  const counts = {ok:0, review:0, exclude:0};
+  rows.forEach((r,i) => {
+    if (r.confirmed) counts[r.status]++;
+    const button = $("grid").children[i];
+    button.className = r.confirmed ? r.status : (r.transcript || r.note || r.kind || r.status!=="ok" ? "draft" : "");
+    button.setAttribute("aria-current", String(i===index));
+    button.title = "片段 " + num(i) + " · " + (r.confirmed ?
+      {ok:"可用",review:"待复核",exclude:"排除"}[r.status] : "未确认");
+  });
+  const done = counts.ok + counts.review + counts.exclude;
+  $("done").textContent = done;
+  $("bar").value = done;
+  $("percent").textContent = Math.floor(100*done/rows.length) + "%";
+  $("ok").textContent = "可用 " + counts.ok;
+  $("review").textContent = "复核 " + counts.review;
+  $("exclude").textContent = "排除 " + counts.exclude;
+  $("pending").disabled = done===rows.length;
+  $("confirm").textContent = done===rows.length ? "导出标注" : "确认并继续 →";
+}
+function changed() {
+  current().confirmed = false;
+  $("message").textContent = "";
+  save();
+  refresh();
+}
+function draw() {
+  const clip = clips[index], ratio = Math.min(1,audio.currentTime * 1000 / clip.ms);
+  const w = wave.clientWidth, h = wave.clientHeight, scale = devicePixelRatio || 1;
+  if (wave.width !== Math.round(w*scale) || wave.height !== Math.round(h*scale)) {
+    wave.width = Math.round(w*scale);
+    wave.height = Math.round(h*scale);
+  }
+  const ctx = wave.getContext("2d");
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.clearRect(0,0,w,h);
+  const step = w / clip.peaks.length;
+  clip.peaks.forEach((p,i) => {
+    ctx.fillStyle = i*step < ratio*w ? "#78ebd7" : "#95acd4";
+    const size = Math.max(3,p*h/100);
+    ctx.fillRect(i*step,(h-size)/2,Math.max(1,step*.62),size);
+  });
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(Math.min(w-2,w*ratio),0,2,h);
+  $("clock").textContent = audio.currentTime.toFixed(2) + " / " + (clip.ms/1000).toFixed(2) + " s";
+  wave.setAttribute("aria-valuenow",Math.round(ratio*100));
+}
+let frame;
+function playback() {
+  cancelAnimationFrame(frame);
+  $("symbol").setAttribute("d",audio.paused ? "M7 4L21 12L7 20Z" : "M6 4h4v16H6zm8 0h4v16h-4z");
+  $("play").setAttribute("aria-label",audio.paused ? "播放" : "暂停");
+  draw();
+  if (!audio.paused) frame = requestAnimationFrame(playback);
+}
+async function play(restart=false) {
+  if (restart || audio.ended) audio.currentTime = 0;
+  try { await audio.play(); }
+  catch (e) { if (e.name !== "AbortError") $("message").textContent = "播放失败，请使用浏览器打开完整 HTML 文件。"; }
+}
+audio.onplay = audio.onpause = audio.onended = playback;
+audio.onloadedmetadata = audio.onseeked = draw;
+new ResizeObserver(draw).observe(wave);
+$("play").onclick = () => audio.paused ? play() : audio.pause();
+$("again").onclick = () => play(true);
+$("loop").onclick = () => {
+  audio.loop = !audio.loop;
+  $("loop").setAttribute("aria-pressed",String(audio.loop));
+};
+$("speed").onchange = () => { audio.playbackRate = Number($("speed").value); };
+wave.onclick = e => {
+  audio.currentTime = e.offsetX / wave.clientWidth * clips[index].ms / 1000;
+  play();
+};
+wave.onkeydown = e => {
+  if (["ArrowLeft","ArrowRight"].includes(e.key)) {
+    e.preventDefault();
+    audio.currentTime = Math.max(0,audio.currentTime + (e.key==="ArrowRight" ? .1 : -.1));
+  }
+};
+
+function showCalls() {
+  const row = current();
+  $("callbox").hidden = row.kind !== "call";
+  $("calls").replaceChildren();
+  row.calls.forEach((c,i) => {
+    const line = document.createElement("div");
+    line.className = "wrap";
+    const place = document.createElement("select");
+    place.setAttribute("aria-label","地点 " + (i+1));
+    place.add(new Option("选择点位",""));
+    Object.entries(locations).forEach(([id,name]) =>
+      place.add(new Option([name,...(aliases[id] || [])].join(" / "),id)));
+    place.value = c.location;
+    place.onchange = () => { c.location = place.value; changed(); };
+    const count = document.createElement("input");
+    count.type = "number"; count.min = "1"; count.step = "1";
+    count.placeholder = "人数未知";
+    count.setAttribute("aria-label","人数 " + (i+1));
+    count.value = c.count ?? "";
+    count.oninput = () => {
+      c.count = count.validity.badInput ? 0 : count.value === "" ? null : Number(count.value);
+      changed();
+    };
+    const remove = document.createElement("button");
+    remove.textContent = "移除";
+    remove.onclick = () => {
+      row.calls.splice(i,1);
+      if (!row.calls.length) row.kind = "";
+      changed(); showChoices(); showCalls();
+    };
+    line.append(place,count,remove);
+    $("calls").append(line);
+  });
+}
+for (const [id,name] of Object.entries(locations)) {
+  const button = document.createElement("button");
+  button.textContent = name;
+  if (aliases[id]?.length) {
+    const extra = document.createElement("span");
+    extra.className = "alias";
+    extra.textContent = " / " + aliases[id].join(" / ");
+    button.append(extra);
+  }
+  button.dataset.id = id;
+  button.onclick = () => {
+    const selected = new Set(current().mentions || []);
+    if (selected.has(id)) selected.delete(id); else selected.add(id);
+    current().mentions = [...selected];
+    changed(); showChoices();
+  };
+  $("mentions").append(button);
+}
+function showChoices() {
+  $("placeHint").hidden = !["mention","call"].includes(current().kind);
+  $("mentionbox").hidden = current().kind !== "mention";
+  for (const button of $("mentions").children) {
+    button.setAttribute("aria-pressed",String(current().mentions?.includes(button.dataset.id) || false));
+  }
+  for (const field of ["kind","status"]) {
+    for (const button of $(field).children) {
+      button.setAttribute("aria-pressed",String(current()[field] === button.dataset.value));
+    }
+  }
+  $("note").placeholder = current().status === "ok" ? "备注（选填）" : "请填写原因（必填）";
+}
+for (const field of ["kind","status"]) {
+  $(field).onclick = e => {
+    const value = e.target.dataset.value;
+    if (!value) return;
+    const r = current();
+    if (field === "kind") {
+      if (r.kind === "call" && r.calls.some(c => c.location || c.count !== null)
+          && !confirm("更改类型将清除当前报点，继续吗？")) return;
+      if (r.mentions?.length && !confirm("更改类型将清除已选地名，继续吗？")) return;
+      r.mentions = [];
+      r.kind = r.kind === value ? "" : value;
+      r.calls = r.kind === "call" ? [{location:"",count:null}] : [];
+      showCalls();
+    } else r.status = value;
+    changed(); showChoices();
+  };
+}
+$("add").onclick = () => {
+  current().calls.push({location:"",count:null}); changed(); showCalls();
+};
+$("text").oninput = () => { current().transcript = $("text").value; changed(); };
+$("note").oninput = () => { current().note = $("note").value; changed(); };
+function show(i) {
+  audio.pause();
+  index = i;
+  audio.src = "data:audio/wav;base64," + clips[i].wav;
+  audio.defaultPlaybackRate = audio.playbackRate = Number($("speed").value);
+  $("title").textContent = "片段 " + num(i);
+  $("message").textContent = "";
+  $("text").value = current().transcript;
+  $("note").value = current().note;
+  $("prev").disabled = !index;
+  $("next").disabled = index === clips.length-1;
+  showChoices(); showCalls(); refresh(); playback();
+  const button = $("grid").children[i];
+  const grid = $("grid");
+  if (button.offsetTop < grid.offsetTop + grid.scrollTop ||
+      button.offsetTop+button.offsetHeight > grid.offsetTop+grid.scrollTop+grid.clientHeight)
+    grid.scrollTop = button.offsetTop - grid.offsetTop - 12;
+  grid.scrollLeft = Math.max(0,button.offsetLeft - grid.offsetLeft - grid.clientWidth/2);
+}
+function go(i) { show(i); save(); }
+function pending() {
+  for (let j=1; j<=rows.length; j++) {
+    const n = (index+j)%rows.length;
+    if (!rows[n].confirmed) { go(n); return; }
+  }
+}
+$("pending").onclick = pending;
+$("prev").onclick = () => go(index-1);
+$("next").onclick = () => go(index+1);
+$("confirm").onclick = () => {
+  if (rows.every(r => r.confirmed)) return downloadFinal();
+  const msg = errorFor(current());
+  if (msg) { $("message").textContent = msg; return; }
+  current().confirmed = true;
+  save(); refresh();
+  if (rows.every(r => r.confirmed)) {
+    audio.pause();
+    $("message").textContent = "本批已全部确认，请导出标注文件。";
+  } else {
+    pending();
+    $("text").focus({preventScroll:true});
+    play(true);
+  }
+};
+document.addEventListener("keydown", e => {
+  if (e.isComposing || e.repeat) return;
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); $("confirm").click(); }
+  if (e.altKey && e.code === "KeyR") { e.preventDefault(); play(true); }
+  if (e.code === "Space" && e.target === document.body) { e.preventDefault(); $("play").click(); }
+});
+function download(suffix, content) {
+  const url = URL.createObjectURL(new Blob([content],{type:"application/octet-stream"}));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename + suffix;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url),30000);
+}
+function downloadFinal() {
+  const missing = rows.findIndex(r => !r.confirmed || errorFor(r));
+  if (missing >= 0) {
+    go(missing);
+    $("message").textContent = "还有片段未确认。中途保存请使用「备份草稿」。";
+    return;
+  }
+  download(".jsonl",rows.map((row,i) => JSON.stringify(record(row,i))).join("\n")+"\n");
+}
+$("backup").onclick = () => download("-draft.json",JSON.stringify({task,index,rows}));
+$("export").onclick = downloadFinal;
+$("import").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = "";
+  try {
+    const raw = (await file.text()).trim();
+    let d;
+    if (/\.jsonl$/i.test(file.name)) {
+      const imported = raw.split(/\r?\n/).map((line,i) => {
+        const r = JSON.parse(line);
+        if (r.task !== task || r.rater !== rater || r.batch !== batch || r.token !== clips[i]?.token)
+          throw Error("标注与当前任务不符。");
+        if (r.has_location === false) clearLegacyPlaceholder(r);
+        if (r.has_location !== true && r.calls.length) throw Error("报点与分类不一致。");
+        const kind = r.calls.length ? "call" : r.has_location === null ? "" : r.has_location ? "mention" : "none";
+        return {transcript:r.transcript, kind, status:r.status, calls:r.calls, note:r.note,
+                mentions:r.mentioned_locations, confirmed:true};
+      });
+      d = checkDraft({task,index:0,rows:imported});
+    } else d = checkDraft(JSON.parse(raw));
+    if (!confirm("使用导入文件替换本批进度吗？")) return;
+    rows = d.rows; go(d.index);
+  } catch { $("message").textContent = "导入失败，请检查标注人、批次及文件完整性。现有进度已保留。"; }
+};
+clips.forEach((_,i) => {
+  const button = document.createElement("button");
+  button.textContent = num(i); button.onclick = () => go(i); $("grid").append(button);
+});
+let restored = false;
+try {
+  const saved = localStorage.getItem(storageKey);
+  if (saved) {
+    const d = checkDraft(JSON.parse(saved));
+    rows = d.rows; index = d.index; restored = true;
+  }
+  $("storage").textContent = restored ? "✓ 已恢复进度" : "● 本机自动保存";
+} catch { $("storage").textContent = "未恢复进度，请使用备份"; }
+show(index);
+</script>
+</body>
+</html>

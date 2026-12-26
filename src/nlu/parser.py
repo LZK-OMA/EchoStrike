@@ -9,13 +9,14 @@ from pathlib import Path
 DICTIONARY = Path(__file__).resolve().parents[2] / "data/dictionaries/de_dust2/locations.json"
 
 # Only fold variants used in the lexicon and the rules. Never rewrite the caption.
-_VARIANTS = str.maketrans("兩個還門藍車點區來嗎敵邊裡幾對進見", "两个还门蓝车点区来吗敌边里几对进见")
+_VARIANTS = str.maketrans("兩個還門藍車點區來嗎敵邊裡幾對進見後園臺", "两个还门蓝车点区来吗敌边里几对进见后园台")
 _NUMBERS = {ch: n for n, ch in enumerate("一二三四五六七八九十", 1)}
 _NUMBERS.update({"两": 2, "俩": 2, "仨": 3})
 _NUMBER = r"(?P<count>[一二两俩三仨四五六七八九十1-9])"
 _PEOPLE = r"(?:个|名)?(?:敌人|对面|人)?"
 _VAGUE = r"(?:好几|好多|很多|一堆|一群|一两|两三|三四|四五)(?:个|名)?(?:敌人|人)?"
 _QUANTITY = rf"(?:{_NUMBER}{_PEOPLE}|{_VAGUE})"
+_KILL_COUNT = re.compile(rf"[杀殺]敌{_QUANTITY}了?")
 _VERB = r"(?:有|来了?|进了|出了|站了|站着|躲了|剩下?|看到|看见)"
 _REPORT = re.compile(
     r"(?:这边|那边|里面|里|这里|那里)?(?:还|又|也)?"
@@ -62,7 +63,8 @@ def report_spans(clause):
     """
     text = _normalize(clause)
     indices = [i for i, ch in enumerate(clause) if not ch.isspace()]
-    if (len(text) != len(indices) or _QUESTION.search(text)
+    # A kill tally such as 杀敌两名 sounds like 沙地两名 but has no location.
+    if (len(text) != len(indices) or _QUESTION.search(text) or _KILL_COUNT.fullmatch(text)
             or re.search(r"我去|我们|你去|你们|队友|自己|别去|没有|没人|不要", text)):
         return []
     before = _BEFORE.match(text)
@@ -88,7 +90,8 @@ class CallParser:
     """Compile the map aliases once for all utterances in a batch."""
 
     def __init__(self, dictionary=DICTIONARY):
-        data = json.loads(Path(dictionary).read_text(encoding="utf-8-sig"))
+        self.dictionary = Path(dictionary)
+        data = json.loads(self.dictionary.read_text(encoding="utf-8-sig"))
         self.map = data["map"]
         self.version = data["version"]
         self.aliases = {}

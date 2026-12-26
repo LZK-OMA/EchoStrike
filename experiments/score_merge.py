@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from experiments.compare_merge import evaluate, read_json
+from experiments.compare_models import PILOT_DICTIONARY
 from src.asr.merge import align_words
 from src.correction import Corrector
 
@@ -27,7 +28,7 @@ def playback(windows, independent, predictions, corrector):
     return rows
 
 
-def summarize(results, references):
+def summarize(results, references, dictionary=PILOT_DICTIONARY):
     inputs = read_json(results / "inputs.json")
     if hashlib.sha256(references.read_bytes()).hexdigest() != inputs["reference_sha256"]:
         raise ValueError("Reference revision does not match the saved run")
@@ -35,7 +36,7 @@ def summarize(results, references):
     labels = {r["id"]: r for r in refs}
     windows = inputs["windows"]
     singles = [[clip] for w in windows for clip in w]
-    corrector = Corrector()
+    corrector = Corrector(dictionary)
     rows = []
     with (results / "summary.csv").open(encoding="utf-8", newline="") as handle:
         models = sorted({r["model"] for r in csv.DictReader(handle)})
@@ -74,8 +75,9 @@ if __name__ == "__main__":
     cli.add_argument("--results", type=Path, required=True)
     cli.add_argument("--references", type=Path, required=True)
     cli.add_argument("--output", type=Path, required=True)
+    cli.add_argument("--dictionary", type=Path, default=PILOT_DICTIONARY)
     args = cli.parse_args()
-    rows = summarize(args.results, args.references)
+    rows = summarize(args.results, args.references, args.dictionary)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")

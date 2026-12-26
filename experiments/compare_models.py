@@ -14,6 +14,7 @@ from rapidfuzz.distance import Levenshtein
 from src.asr.prompt import map_prompt
 from src.asr.whisper import WhisperBaseline
 
+PILOT_DICTIONARY = Path(__file__).with_name("pilot-locations-v1.0.json")
 T2S = OpenCC("t2s")
 
 

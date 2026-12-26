@@ -30,20 +30,10 @@ def _transcribe(rows, reports, output, recognize, policy):
     return records
 
 
-def export_round(match, team, number, tracks, output, recognize, source="demo", *,
-                 with_calls=False, with_correction=False, merge_short=False):
+def cut_round(match, team, number, tracks, output, source="demo", *, save_tracks=True):
+    """Cut the same stable clips for replay and blind evaluation, without decoding."""
     members, start, end, offset = select_round(match, team, number)
-    if (with_calls or with_correction) and match.get("map") != "de_dust2":
-        raise ValueError("报点解析仅支持 de_dust2")
-    corrector = None
-    if with_correction:
-        from src.correction import Corrector
-        corrector = Corrector()
-    parser = CallParser() if with_calls else None
     speakers = [None] if source == "external" else members
-    output.mkdir(parents=True, exist_ok=False)
-    (output / "audio").mkdir()
-    (output / "tracks").mkdir()
     rows, reports = [], []
     for speaker in speakers:
         path = tracks.get(speaker)
@@ -55,9 +45,11 @@ def export_round(match, team, number, tracks, output, recognize, source="demo", 
         if not len(samples):
             report["status"] = "no_coverage"
             continue
-        track = f"tracks/{speaker or 'team'}.wav"
-        sf.write(output / track, samples, rate, subtype="PCM_16")
-        report.update(track=track, start_ms=origin, status="no_activity")
+        if save_tracks:
+            track = f"tracks/{speaker or 'team'}.wav"
+            sf.write(output / track, samples, rate, subtype="PCM_16")
+            report["track"] = track
+        report.update(start_ms=origin, status="no_activity")
         source_start = origin - offset
         for a, onset, b, clip in segments(samples, rate, source_start_ms=source_start):
             # Keep the source frame for identity, even if the round clips its beginning.
@@ -73,6 +65,23 @@ def export_round(match, team, number, tracks, output, recognize, source="demo", 
             report["status"] = "ok"
 
     rows.sort(key=lambda row: (row["onset_ms"], row["id"]))
+    return rows, reports
+
+
+def export_round(match, team, number, tracks, output, recognize, source="demo", *,
+                 with_calls=False, with_correction=False, merge_short=False):
+    select_round(match, team, number)
+    if (with_calls or with_correction) and match.get("map") != "de_dust2":
+        raise ValueError("报点解析仅支持 de_dust2")
+    corrector = None
+    if with_correction:
+        from src.correction import Corrector
+        corrector = Corrector()
+    parser = CallParser() if with_calls else None
+    output.mkdir(parents=True, exist_ok=False)
+    (output / "audio").mkdir()
+    (output / "tracks").mkdir()
+    rows, reports = cut_round(match, team, number, tracks, output, source)
     policy = MergePolicy() if merge_short else None
     records = _transcribe(rows, reports, output, recognize, policy)
     corrections = []

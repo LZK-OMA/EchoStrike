@@ -56,7 +56,25 @@ flowchart TD
 
 ## 3. 点位词典 · 双方维护
 
-沙二的[点位词典](../data/dictionaries/de_dust2/locations.json)由语音侧维护叫法，复盘侧维护几何范围。v1.0 收录 15 个点位，区域均待标定。跨模块使用稳定的 `id`。地图提示只按文件顺序读取 `name`。`aliases` 保留书写变体和简称，`pronunciations` 存放候选读音（音节用空格分隔，暂不标声调）。读音相近不能单独作为替换依据。另有[通用术语词典](../data/dictionaries/terms.json)，包含武器、动作和状态等 12 个词条，本次地图提示未使用这些词条。
+沙二的[点位词典](../data/dictionaries/de_dust2/locations.json)由语音侧维护叫法，复盘侧维护几何范围。v1.2 保留 v1.1 的 19 个 ID，新增 6 个，共 25 个，区域均待标定。跨模块使用稳定的 `id`。地图提示只按文件顺序读取 `name`。`aliases` 保留书写变体和简称，`pronunciations` 存放候选读音（音节用空格分隔，暂不标声调）。读音相近不能单独作为替换依据。另有[通用术语词典](../data/dictionaries/terms.json)，包含武器、动作和状态等 12 个词条，本次地图提示未使用这些词条。
+
+| v1.2 新增点位 | ID | 其他叫法或标注提示 |
+|---|---|---|
+| X箱 | `x_box` | Xbox、叉箱、艾克斯箱，与中门分开 |
+| 狗洞 | `dog_hole` | B狗洞、B窗，与 B通分开 |
+| 台下 | `under_platform` | 按原话保留，不推断为警家 |
+| A斜坡 | `a_ramp` | A斜、A点斜坡 |
+| 暗道 | `dark_path` | 不与小道合并 |
+| 后花园 | `backyard` | 后花、T家斜坡，不泛化为匪家 |
+
+本队确认「B洞」归入 B通（`b_tunnels`），单说「小道」归入 A小（`short_a`）。明确说「B小道」仍是 B小（`short_b`）。「B包」归入 B包点（`site_b`）。同一次报点中，别名归一后地点和人数都相同的连续重复只计一次。听写保留实际用词和重复次数。地名参考[国服沙二点位说明](https://www.csgo.com.cn/news/gamenews/20170922/206454.shtml)和[中英文报点对照](https://games.sina.cn/esports/2018-08-22/edetail-ihhzsnea9794855.d.html)，队内用法以本场约定为准。
+
+| v1.1 新增叫法 | ID | 记录口径 |
+|---|---|---|
+| 油桶 | `barrels` | 保留玩家说出的地标。沙二有多处油桶，未指明区域时不能唯一定位，见[国服地图介绍](https://www.csgo.com.cn/news/gamenews/20171012/206786.shtml) |
+| 沙地 | `sand` | 中路附近的单独叫法，和中门分开记录，参见[沙二地图说明](https://wiki.biligame.com/csgo/%E7%82%99%E7%83%AD%E6%B2%99%E5%9F%8E_Dust_2) |
+| B通 | `b_tunnels` | 通道泛称，只有明确说出 B1 或 B2 才标对应楼层，参见[中英报点对照](https://www.bilibili.com/opus/628245924619613945) |
+| B门 | `b_doors` | B 区双门，与 B 通、中门分开，参见[中英报点对照](https://www.bilibili.com/opus/628245924619613945) |
 
 以下只展示示例词条和虚构区域。
 
