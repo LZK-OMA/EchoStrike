@@ -1,6 +1,7 @@
-﻿"""Dust II world-space regions and the original 1100 脳 1100 tactical diagram."""
+"""Dust II world-space regions and the original 1100 × 1100 tactical diagram."""
 
 import json
+from math import isfinite
 from pathlib import Path
 
 
@@ -42,6 +43,22 @@ class Regions:
         region = self.definitions.get(location)
         return bool(region and len(region.get("polygon", [])) >= 3)
 
+    @staticmethod
+    def _hit(item, x, y, z):
+        if item["z_min"] is not None and z < item["z_min"]:
+            return False
+        if item["z_max"] is not None and z >= item["z_max"]:
+            return False
+        return contains(item["polygon"], x, y)
+
+    def definitely_outside(self, location, xyz):
+        """An unlabelled position can still exclude a specific calibrated region."""
+        if not xyz or len(xyz) != 3 or not self.is_calibrated(location):
+            return False
+        if not all(type(v) in (int, float) and isfinite(v) for v in xyz):
+            return False
+        return self._hit(self.definitions[location], *xyz) is False
+
     @classmethod
     def load(cls):
         path = ROOT / "data/dictionaries/de_dust2/locations.json"
@@ -54,11 +71,7 @@ class Regions:
         for left, right, bottom, top, item in self.entries:
             if not (left <= x <= right and bottom <= y <= top):
                 continue
-            if item["z_min"] is not None and z < item["z_min"]:
-                continue
-            if item["z_max"] is not None and z >= item["z_max"]:
-                continue
-            hit = contains(item["polygon"], x, y)
+            hit = self._hit(item, x, y, z)
             if hit is None or (hit and found is not None):
                 return None
             if hit:

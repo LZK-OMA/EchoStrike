@@ -75,54 +75,159 @@ function buildMap() {
 function audioUrl(relative) {
   return "/audio/" + relative.split("/").map(encodeURIComponent).join("/");
 }
+const reasons = {
+  sync_unverified: "未校时",
+  invalid_call: "报点或时间无效",
+  unknown_onset: "开口时间未知",
+  location_uncalibrated: "点位未标定",
+  unknown_speaker_team: "说话人队伍未知",
+  no_preceding_frame: "没有起始帧",
+  frame_gap: "采样帧过旧",
+  missing_player_data: "玩家状态缺失或位置不确定",
+  window_incomplete: "前两秒采样不完整",
+};
 function verificationText(row) {
-  const checks = row.verification || [];
-  if (!checks.length) return "无结构化报点";
-  return checks.map((check) => {
+  if (!row.verification.length) return "无结构化报点";
+  return row.verification.map((check) => {
     const place = regions.get(check.location) || check.location;
-    if (check.status !== "ok") return place + " · 无法验证（" + (check.reason || "未知原因") + "）";
-    const range = check.window_min + "–" + check.window_max;
-    const count = check.reported_count === null ? "未报人数" :
+    const reason = reasons[check.reason] || "数据不足";
+    if (check.current_count == null) return place + " · 无法验证（" + reason + "）";
+    const range = check.window_min == null ? reason :
+      "前两秒 " + check.window_min + "–" + check.window_max;
+    const count = check.reported_count == null ? "未报人数" :
       "报 " + check.reported_count + "，" + (check.count_match ? "人数一致" : "人数不一致");
-    return place + " · 当前 " + check.current_count + " · 前两秒 " + range + " · " + count;
+    return [place, "当前 " + check.current_count, check.position_match ? "位置匹配" : "位置不匹配",
+      range, count].join(" · ");
   }).join("；");
 }
-function renderCaptions(now = round?.start_ms || 0) {
+
+// Each overlapping speaker has a separate clip. Only the replay clock controls playback.
+function releaseClip(row) {
+  if (!row.clip) return;
+  const clip = row.clip;
+  row.clip = null;
+  clip.onerror = null;
+  clip.pause();
+  clip.removeAttribute("src");
+  clip.load();
+  if (row.objectUrl) URL.revokeObjectURL(row.objectUrl);
+  row.objectUrl = null;
+}
+function syncClip(row, now, active, seeking) {
+  if (!row.audio_available) return;
+  if (now >= row.end_ms || now < row.start_ms - 2000) {
+    releaseClip(row);
+    return;
+  }
+  if (!row.clip) {
+    const clip = new Audio();
+    row.clip = clip;
+    clip.preload = "auto";
+    clip.onerror = () => {
+      if (row.clip !== clip) return;
+      row.audio_available = false;
+      row.button.querySelector(".audio-state").textContent = "无法试听";
+      releaseClip(row);
+    };
+    // A local blob is seekable even when the server sends the whole WAV in one response.
+    fetch(audioUrl(row.audio.replaceAll("\\", "/")))
+      .then((response) => {
+        if (!response.ok) throw Error("无法读取片段");
+        return response.blob();
+      })
+      .then((blob) => {
+        if (row.clip !== clip) return;
+        row.objectUrl = URL.createObjectURL(blob);
+        clip.src = row.objectUrl;
+      })
+      .catch(() => clip.onerror?.());
+  }
+  const clip = row.clip;
+  if (!clip.readyState) return;
+  if (!active || !running || enabled("mute")) {
+    if (!clip.paused) clip.pause();
+    return;
+  }
+  const offset = (now - row.start_ms) / 1000;
+  const rate = Number($("speed").value);
+  if (clip.playbackRate !== rate) clip.playbackRate = rate;
+  if (offset >= clip.duration) return;
+  const drift = Math.abs(clip.currentTime - offset);
+  const needsCorrection = drift > 0.15 * rate && performance.now() > row.retryAt;
+  // Let a seek settle before correcting normal output-device latency again.
+  if (seeking || (!clip.seeking && (clip.paused || needsCorrection))) {
+    row.retryAt = performance.now() + 250;
+    clip.currentTime = offset;
+  }
+  if (clip.paused && !row.playBlocked) {
+    clip.play().catch((error) => {
+      if (row.clip !== clip || error.name === "AbortError") return;
+      row.playBlocked = true;
+      row.button.querySelector(".audio-state").textContent = "播放失败，请重新播放";
+    });
+  }
+}
+function buildCaptions(rows) {
+  for (const row of captions) releaseClip(row);
+  captions = rows;
+  activeCaption = null;
   const list = $("caption-list");
-  if (!list) return;
-  let current = null;
   list.replaceChildren();
-  for (const row of captions) {
+  $("verification").textContent = rows.length ? "点击字幕，从开口前 2 秒播放" : "";
+  $("caption-status").textContent = rows.length ? rows.length + " 条字幕" : "当前回合没有字幕";
+  $("mute").disabled = !rows.some((row) => row.audio_available);
+  for (const row of rows) {
     const button = document.createElement("button");
-    const active = now >= row.start_ms && now < row.end_ms;
-    if (active && !current) current = row;
-    button.className = "caption" + (active ? " active" : "");
+    row.button = button;
+    button.className = "caption";
     button.type = "button";
-    button.innerHTML = '<time></time><span class="speaker"></span><span class="raw"></span><span class="text"></span>';
-    button.querySelector("time").textContent = format(row.onset_ms - round.start_ms);
+    button.innerHTML = '<time></time><span class="speaker"></span><span class="raw"></span>' +
+      '<span class="text"></span><span class="audio-state"></span>';
+    const time = row.onset_ms ?? row.start_ms;
+    button.querySelector("time").textContent = format(time - round.start_ms);
     button.querySelector(".speaker").textContent = row.speaker || "团队";
     button.querySelector(".raw").textContent = row.raw_text || "（空转写）";
     button.querySelector(".text").textContent = row.text || "";
-    button.title = "点击跳到开口前 2 秒";
+    if (!row.audio_available) button.querySelector(".audio-state").textContent = "缺少音频，无法试听";
+    button.title = row.onset_ms == null ? "开口时间未知，从片段起点播放" : "点击跳到开口前 2 秒";
     button.onclick = () => {
-      const target = Math.max(round.start_ms, row.onset_ms - 2000);
+      const target = row.onset_ms == null ? row.start_ms : row.onset_ms - 2000;
       seek(target - round.start_ms);
-      const audio = $("audio");
-      if (row.audio) {
-        audio.src = audioUrl(row.audio);
-        audio.currentTime = 0;
-        audio.play().catch(() => {});
-      }
+      activeCaption = row;
       $("verification").textContent = verificationText(row);
+      play(true);
     };
     list.append(button);
   }
+}
+function renderCaptions(now, seeking = false) {
+  let current = null;
+  for (const row of captions) {
+    const active = now >= row.start_ms && now < row.end_ms;
+    if (active) current = row;
+    if (active !== row.active) {
+      row.active = active;
+      row.button.classList.toggle("active", active);
+      if (active) {
+        const list = $("caption-list");
+        const top = row.button.offsetTop;
+        if (top < list.scrollTop || top + row.button.offsetHeight > list.scrollTop + list.clientHeight)
+          list.scrollTop = top;
+      }
+    }
+    syncClip(row, now, active, seeking);
+  }
+  if (activeCaption?.active) current = activeCaption;
   if (current && current !== activeCaption) {
     activeCaption = current;
     $("verification").textContent = verificationText(current);
   }
-  $("caption-status").textContent = captions.length ? captions.length + " 条字幕" : "当前回合没有字幕";
 }
+$("mute").onclick = () => {
+  $("mute").setAttribute("aria-pressed", !enabled("mute"));
+  $("mute").textContent = enabled("mute") ? "取消静音" : "静音";
+  render();
+};
 function focusPlayer(player) {
   selected = selected === player ? null : player;
   render(true);
@@ -235,7 +340,7 @@ function frameAt(now) {
   }
   return lo - 1;
 }
-function render(force = false) {
+function render(force = false, seeking = false) {
   if (!ready) return;
   position = Math.min(duration, Math.max(0, position));
   const now = round.start_ms + Math.floor(position);
@@ -246,7 +351,7 @@ function render(force = false) {
     draw(frame, index);
     lastFrame = frame;
   }
-  renderCaptions(now);
+  renderCaptions(now, seeking);
   $("current").textContent = format(position);
   $("clock").textContent = "录像 " + format(now);
   $("phase").textContent =
@@ -271,16 +376,24 @@ function play(value) {
     .querySelector("path")
     .setAttribute("d", running ? "M6 4h4v16H6ZM14 4h4v16h-4Z" : "M7 4v16l13-8Z");
   if (running) {
-    if (position >= duration) position = 0;
+    if (position >= duration) seek(0);
+    for (const row of captions) {
+      if (row.playBlocked && row.audio_available) {
+        row.playBlocked = false;
+        row.button.querySelector(".audio-state").textContent = "";
+      }
+    }
     lastTime = performance.now();
     request = requestAnimationFrame(animate);
   }
+  if (ready) renderCaptions(round.start_ms + Math.floor(position));
 }
 async function loadRound(index, preview = false) {
   if (index < 0 || index >= match.rounds.length) return;
   const token = ++generation;
   play(false);
   ready = false;
+  buildCaptions([]);
   $("play").disabled = $("seek").disabled = true;
   $("round").selectedIndex = index;
   $("prev").disabled = index === 0;
@@ -294,12 +407,11 @@ async function loadRound(index, preview = false) {
   }
   round = match.rounds[index];
   try {
-    const data = await get("/api/round/" + round.round);
-    const rows = await get("/api/round/" + round.round + "/verification");
+    const url = "/api/round/" + round.round;
+    const [data, rows] = await Promise.all([get(url), get(url + "/verification")]);
     if (token !== generation) return;
     frames = data;
-    captions = rows;
-    activeCaption = null;
+    buildCaptions(rows);
     duration = round.end_ms - round.start_ms;
     const freezeFrame = frames.find((f) => f.tick === round.freeze_end_tick);
     freeze = freezeFrame ? freezeFrame.time - round.start_ms : null;
@@ -331,8 +443,10 @@ $("play").onclick = () => play(!running);
 function seek(value) {
   if (!ready) return;
   position = value;
+  activeCaption = null;
+  $("verification").textContent = captions.length ? "点击字幕，从开口前 2 秒播放" : "";
   lastTime = performance.now();
-  render();
+  render(false, true);
 }
 $("seek").oninput = (e) => seek(Number(e.target.value));
 function step(direction) {

@@ -138,7 +138,8 @@ main {
   max-width: 1660px;
   margin: auto;
   display: grid;
-  grid-template-rows: 68px minmax(430px, 1fr) auto;
+  grid-template-rows: 60px minmax(380px, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
   height: calc(100dvh - 64px);
   padding: 0 3.2vw 20px;
 }
@@ -147,9 +148,7 @@ main {
   border-radius: 10px;
   background: #101720;
   padding: 10px 12px;
-  min-height: 86px;
-  max-height: 190px;
-  overflow: auto;
+  margin-top: 8px;
 }
 .caption-heading {
   display: flex;
@@ -159,22 +158,45 @@ main {
   margin-bottom: 7px;
 }
 .caption-heading strong { color: var(--white); }
-.caption-heading audio { margin-left: auto; width: min(330px, 48vw); height: 30px; }
-.caption-list { display: grid; gap: 5px; }
+.caption-heading button {
+  margin-left: auto;
+  min-height: 26px;
+  border: 1px solid #354555;
+  color: var(--white);
+}
+.caption-heading button[aria-pressed="true"] { color: var(--accent); }
+.caption-list {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  max-height: clamp(32px, 100dvh - 736px, 143px);
+  overflow: auto;
+}
 .caption {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: flex-start;
-  width: 100%;
+  padding: 5px 8px;
+  min-width: 0;
   min-height: 32px;
   border: 1px solid transparent;
   background: #151f2a;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 .caption.active { border-color: var(--accent); background: #1b3036; }
-.caption time { width: 62px; color: var(--dim); font-family: var(--mono); }
-.caption .speaker { width: 48px; color: var(--accent); }
-.caption .raw { color: #aebdca; margin-right: 10px; }
+.caption time { color: var(--dim); font-family: var(--mono); }
+.caption .speaker { min-width: 38px; color: var(--accent); }
+.caption .raw { color: #aebdca; }
 .caption .text { color: var(--white); font-weight: 600; }
-.verification { color: #c8b187; min-height: 18px; font-size: 12px; padding-top: 6px; }
+.audio-state { margin-left: auto; color: #e4b880; font-size: 12px; }
+.verification { color: #e4c18a; font-size: 13px; padding-top: 6px; overflow-wrap: anywhere; }
+.verification:empty { display: none; }
+@media (min-width: 801px) and (max-height: 830px) {
+  main .person { padding-block: 8px; }
+  .players { gap: 5px; }
+  main { padding-bottom: 8px; }
+}
 .toolbar,
 .controls {
   display: grid;
@@ -675,9 +697,9 @@ aside {
   .team {
     gap: 5px;
   }
+  .caption-list { max-height: 155px; }
+  .caption { font-size: 13px; }
   .transport {
-    position: sticky;
-    bottom: 0;
     padding: 8px 12px;
     margin-top: 12px;
   }

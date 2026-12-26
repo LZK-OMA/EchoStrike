@@ -2,6 +2,7 @@ import json
 import tempfile
 import threading
 import unittest
+import wave
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
@@ -67,6 +68,41 @@ class ReplayTests(unittest.TestCase):
         build(self.directory)
         self.source = self.directory / "states.jsonl"
 
+    def test_reference_fixture_keeps_current_count_without_history(self):
+        replay = Replay(Path(__file__).resolve().parents[1] / "examples/replay")
+        rows = replay.verification(3)
+        result = rows[0]["verification"][0]
+        self.assertEqual(result["current_count"], 2)
+        self.assertTrue(result["position_match"])
+        self.assertTrue(result["count_match"])
+        self.assertEqual(result["reason"], "window_incomplete")
+        self.assertIsNone(result["window_min"])
+        self.assertEqual(rows[1]["verification"][0]["reason"], "frame_gap")
+        self.assertFalse(rows[0]["audio_available"])
+
+    def test_null_onset_keeps_caption_but_skips_verification(self):
+        file = self.directory / "utterances.jsonl"
+        rows = [json.loads(line) for line in file.read_bytes().splitlines()]
+        rows[1]["onset_ms"] = None
+        file.write_text("\n".join(map(json.dumps, reversed(rows))), encoding="utf-8")
+        replay = Replay(self.directory)
+        replay.match["sync"]["verified"] = True
+        results = replay.verification(1)
+        self.assertEqual([r["id"] for r in results], ["u01", "u02"])
+        self.assertEqual(results[1]["verification"][0]["reason"], "unknown_onset")
+        self.assertIsNone(results[1]["verification"][0]["current_count"])
+
+    def test_generated_audio_matches_clip_times(self):
+        folder = self.directory / "tones"
+        build(folder, with_audio=True)
+        replay = Replay(folder)
+        for row in replay.verification(1):
+            self.assertTrue(row["audio_available"])
+            with wave.open(str(folder / row["audio"])) as clip:
+                self.assertEqual(clip.getnframes(), 16 * (row["end_ms"] - row["start_ms"]))
+                self.assertEqual(clip.readframes(3200), bytes(6400))
+                self.assertNotEqual(clip.readframes(100), bytes(200))
+
     def test_round_and_missing_player(self):
         frames = Replay(self.directory).frames(1)
         self.assertEqual(len(frames), 129)
@@ -116,7 +152,11 @@ class ReplayTests(unittest.TestCase):
         base = f"http://127.0.0.1:{server.server_port}"
         with urlopen(base + "/api/round/1", timeout=5) as response:
             self.assertEqual(len(json.load(response)), 129)
-        for path in ["/private/roster.json", "/states.jsonl", "/api/round/2"]:
+        for path in [
+            "/private/roster.json", "/states.jsonl", "/api/round/2",
+            "/api/round/X/verification", "/api/round//utterances",
+            "/api/round/1/extra/verification", "/api/round/1/",
+        ]:
             with self.assertRaises(HTTPError) as err:
                 urlopen(base + path, timeout=5)
             self.assertEqual(err.exception.code, 404)

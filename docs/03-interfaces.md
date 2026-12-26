@@ -93,10 +93,10 @@ flowchart TD
 `states.jsonl` 在同一采样点为每名在场玩家各写一行，键为 `(match, round, tick, player)`。下例仅展示一帧中用于测试的四名玩家。
 
 ```jsonl
-{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p01","side":"CT","alive":true,"health":100,"x":24,"y":5,"z":1,"location":"mid_doors"}
-{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p06","side":"T","alive":true,"health":85,"x":2,"y":3,"z":1,"location":"long_a"}
-{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p07","side":"T","alive":true,"health":100,"x":4,"y":6,"z":1,"location":"long_a"}
-{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p08","side":"T","alive":false,"health":0,"x":5,"y":5,"z":1,"location":"long_a"}
+{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p01","side":"CT","alive":true,"health":100,"x":-450,"y":1950,"z":-115,"location":"mid_doors"}
+{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p06","side":"T","alive":true,"health":85,"x":1370,"y":1480,"z":0,"location":"long_a"}
+{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p07","side":"T","alive":true,"health":100,"x":1510,"y":1600,"z":0,"location":"long_a"}
+{"match":"m01","round":3,"time_ms":185400,"tick":11866,"player":"p08","side":"T","alive":false,"health":0,"x":1450,"y":1800,"z":0,"location":"long_a"}
 ```
 
 `side` 取当前回合的 `T` 或 `CT`，`alive` 为布尔值，`health` 为当时血量。预实验 CSV 的 `place_hint` 仅供排查，不直接赋给 `location`。先按 XYZ 标定区域，再填 ID。抽样间隔由 `match.json` 提供，换边时保持队伍成员不变。死亡玩家的最后位置可保留但不计数。缺失玩家不能默认死亡。
