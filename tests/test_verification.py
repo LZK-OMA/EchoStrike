@@ -73,6 +73,24 @@ class VerificationTests(unittest.TestCase):
         self.assertEqual(result["reason"], "sync_unverified")
         result = self.verifier().verify_call(self.row(), {"location": "b1", "count": None})
         self.assertEqual(result["reason"], "location_uncalibrated")
+        self.assertIsNone(result["minimum_match"])
+
+    def test_enemy_presence_is_a_lower_bound_not_an_exact_count(self):
+        for bad in ("1", True, -1, 0):
+            invalid = self.verifier().verify_call(self.row(), {"location": "mid", "count": bad})
+            self.assertEqual(invalid["reason"], "invalid_call")
+            self.assertIsNone(invalid["minimum_match"])
+        for count in (0, 1, 2):
+            frames = make_frames()
+            for i, player in enumerate(("p06", "p07")):
+                frames[-1]["players"][player]["alive"] = i < count
+            verify = self.verifier(frames=frames).verify_call
+            result = verify(self.row(), {"location": "long_a", "count": None})
+            self.assertEqual(result["reported_min_count"], 1)
+            self.assertEqual(result["minimum_match"], count >= 1)
+            self.assertIsNone(result["count_match"])
+            exact = verify(self.row(), {"location": "long_a", "count": 1})
+            self.assertEqual(exact["count_match"], count == 1)
 
     def test_missing_player_and_frame_gap_are_unknown(self):
         result = self.verifier(frames=make_frames(missing="p08")).verify_call(

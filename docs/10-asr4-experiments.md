@@ -1,0 +1,82 @@
+# ASR-4 开发集实验
+
+从[单人盲标导出](09-asr4-blind.md)继续。结果与局限见[英文开发记录](../report/asr4-development.md)。以下命令在项目根目录执行，使用 Python 3.12、可用 CUDA 的 PyTorch 和 `experiments/requirements.txt`。使用同一台设备、同一份词典和已下载的 Whisper 官方多语言权重。所有语音、逐句文本、标注、回放、权重和缓存仅在本机使用。
+
+## 1. 确认开发集版本
+
+`$root` 下单人版 01、02、04 共 435 段。第 1 回合的 17 段预实验已曝光，程序按清单排除。先在副本清理旧版空选择框和确认过的别名，保留原始文件与修改记录。下面以已有的开发副本为例。复核后将 `$files` 最后一项换成新导出，再指定新的输出目录。不要直接覆盖旧的标签或模型结果。
+
+~~~powershell
+$root = Join-Path (Get-Location) 'outputs\ASR4-Dust2'
+$data = "$root\dataset"
+$run = "$root\runs\dev-next"
+$files = foreach ($b in '01','02','04') {
+    "$root\runs\dev-v2\inputs\dust2-solo-$b-LZK-OMA-rules.jsonl"
+}
+python -m experiments.asr4_data --dataset $data --pages "$root\solo" --split dev --inputs $files --output "$run\labels"
+~~~
+
+`snapshot.json` 记录原始输入摘要、参考版本、词典、回合、人数和排除数量。每条参考按 `(match, id)` 对齐。明确敌情有地点但人数留空表示至少 1 人，只有明确报出人数的条目才参与人数联合评分。`review` 和 `exclude` 保留 ID 但不计分。优先复听标记与标注状态相互独立。
+
+## 2. 缓存并评分
+
+以下示例把三个已校验的检查点放在同一个目录。模型位置可分别指定。运行 A 组和 B 组时不读取听写、敌人坐标或生存状态。每段独立解码，固定中文、温度 0、FP16、批量 1，预热后计时。默认跑一遍，可用 `--repeats 3` 检查输出一致性并取得耗时中位数。若已有完全相同的缓存，可直接使用原路径，无需重跑。
+
+~~~powershell
+$models = 'D:\private\models'
+$paths = foreach ($m in 'small','medium','large-v3-turbo') {
+    "$run\A\$m.json"
+}
+foreach ($m in 'small','medium','large-v3-turbo') {
+    python -m experiments.asr4_decode --dataset $data --split dev --model "$models\$m.pt" --output "$run\A\$m.json"
+    if ($LASTEXITCODE) { throw "A $m" }
+}
+foreach ($m in 'small','large-v3-turbo') {
+    python -m experiments.asr4_decode --dataset $data --split dev --model "$models\$m.pt" --prompt --output "$run\B\$m.json"
+    if ($LASTEXITCODE) { throw "B $m" }
+    $paths += "$run\B\$m.json"
+}
+python -m experiments.asr4_score --dataset $data --labels "$run\labels" --caches $paths --guard-prompt --output "$run\scores"
+~~~
+
+| 组 | 输入与处理 |
+|---|---|
+| A、C | 同一无提示缓存。A 直接解析，C 在解析前做拼音纠错 |
+| B、D | 同一固定地图提示缓存。B 直接解析，D 在解析前做拼音纠错 |
+| E | 可选探索组。若 B 的字母及数字字符数（含汉字）超过 `max(24, 12 × 秒数)`，改用同一 ID 的 A，再统一纠错解析。实际导出用 `--map-prompt --guard-prompt --correct --calls` |
+
+评分脚本拒绝错序、缺行、不同权重或设备、不同提示及修改过的参考。每组保存原始文本、最终文本、纠错记录和报点。`summary.csv` 便于横向比较，`summary.json` 另含点位词、其他语音和不足 1 秒的子集数据。`parser_on_transcripts` 只用于开发集诊断，在所有预测完成后单独用人工原话测试解析器。E 从现有两份缓存选择结果，未实测按需重试时，RTF 和峰值显存留空。
+
+可对候选配置进行一次真实重试计时。程序核对每一条原始预测、重试次数和运行环境，完全匹配时才补入 E 的计时结果。
+
+~~~powershell
+python -m experiments.asr4_decode --dataset $data --split dev --model "$models\small.pt" --prompt --guard-prompt --output "$run\E\small.json"
+python -m experiments.asr4_score --dataset $data --labels "$run\labels" --caches $paths --guard-prompt --guard-caches "$run\E\small.json" --output "$run\verified"
+~~~
+
+## 3. 同人短句
+
+复用[生成切片](09-asr4-blind.md)时的 `$demo` 和 `$exe`，保留原始停顿。每个片段短于 1.5 秒，间隔至多 1.5 秒，窗口至多 8 秒，禁止跨人、跨回合拼接。准备阶段核验同源的整轨和切片。独立识别组复用已有缓存，只对实际合并窗口新增推理。
+
+~~~powershell
+$demo = 'D:\private\match.dem'
+$exe = 'D:\private\csgove.exe'
+python -m experiments.asr4_windows prepare --dataset $data --split dev --demo $demo --extractor $exe --replay "$root\replay" --output "$run\windows"
+foreach ($m in 'small','large-v3-turbo','medium') {
+    python -m experiments.asr4_windows compare --dataset $data --windows "$run\windows" --cache "$run\A\$m.json" --references "$run\labels\references.jsonl" --model "$models\$m.pt" --output "$run\merge\$m.json"
+    if ($LASTEXITCODE) { throw "merge $m" }
+}
+~~~
+
+提示组比较需同时指定 `--prompt` 和 B 缓存并使用新输出文件。窗口 CER 只选成员都为 `ok` 的相同窗口，包括无法映射词时间的窗口。`playback` 按原始 ID 计分，时间无法可靠分配时回退到逐条解码。查看 `playback.raw.short` 或 `playback.corrected.short` 比较原始不足 1 秒的片段。窗口整体短于 1 秒是不同的口径。
+
+## 4. 回放与测试限制
+
+以下命令仅导出选定开发回合，使用模型预测与实际源时间。未通过校时时，允许听原声及查看字幕，禁止据此判断玩家报点是否属实。
+
+~~~powershell
+python -m experiments.asr4_replay --dataset $data --replay "$root\replay" --predictions "$run\scores\small-E.jsonl" --round 7 --output "$run\replay-r07"
+python -m src.replay "$run\replay-r07"
+~~~
+
+先完成 04 复核，更新开发集评分，再固定词典、模型、提示、回退、纠错、切分、解析规则和代码版本。测试集 03、05 只在此后盲标和运行一次。回收时用 `--split test` 和对应两份导出，解码及合并命令也显式指定 `--split test`，结果单独存放。即使测试结果较弱也要如实记录。

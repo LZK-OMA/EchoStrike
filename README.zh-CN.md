@@ -71,7 +71,9 @@ Copy-Item -LiteralPath "$replay\states.jsonl" -Destination $voice
 
 播放器选取不晚于开口时间的最近有效帧，统计目标区域内的存活敌人数，另行计算此前两秒的最少和最多人数。历史窗口不完整时仍可显示可靠的当前人数。开口时间未知、边界歧义、玩家缺失或未校时都可能导致无法判断。
 
-[沙二共享词典](data/dictionaries/de_dust2/locations.json)v1.2 共有 25 个点位，其中 9 个已完成区域标定。玩家处于所有已命名区域之外时，仍可根据 XYZ 判断其是否明确位于目标区外。报点目标本身未标定时保留未知。
+[沙二共享词典](data/dictionaries/de_dust2/locations.json) v1.3 共有 29 个点位，其中 9 个已完成区域标定。玩家处于所有已命名区域之外时，仍可根据 XYZ 判断其是否明确位于目标区外。报点目标本身未标定时保留未知。
+
+明确有敌人、确切人数未知时按**至少 1 人**核对下限。详见 [ASR-4 实验步骤](docs/10-asr4-experiments.md)和[开发集结果](report/asr4-development.md)。
 
 ## 常见问题
 

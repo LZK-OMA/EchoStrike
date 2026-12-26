@@ -25,6 +25,7 @@ def main():
     parser.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     parser.add_argument("--calls", action="store_true", help="解析沙二字幕中的敌情点位与人数")
     parser.add_argument("--map-prompt", action="store_true", help="使用沙二固定地图提示")
+    parser.add_argument("--guard-prompt", action="store_true", help="提示后文本过长时关闭提示重试一次")
     parser.add_argument("--correct", action="store_true", help="对明确报点启用加权拼音纠错")
     parser.add_argument("--merge-short", action="store_true", help="合并同一玩家同回合的短句，保留原始停顿")
     sources = parser.add_mutually_exclusive_group(required=True)
@@ -34,6 +35,8 @@ def main():
     parser.add_argument("--extractor", type=Path, help="csgove 可执行文件")
     parser.add_argument("--roster", type=Path, help="本地匿名编号到 SteamID64 的 JSON 映射")
     args = parser.parse_args()
+    if args.guard_prompt and not args.map_prompt:
+        parser.error("--guard-prompt 需要 --map-prompt")
     if args.demo and not (args.extractor and args.roster):
         parser.error("--demo 需要 --extractor 和 --roster")
     if args.output.exists():
@@ -60,13 +63,16 @@ def main():
         if args.map_prompt and match.get("map") != "de_dust2":
             parser.error("地图提示仅支持 de_dust2")
         prompt = map_prompt(DICTIONARY) if args.map_prompt else None
-        recognize = WhisperBaseline(args.model, args.device, initial_prompt=prompt)
+        recognize = WhisperBaseline(args.model, args.device, initial_prompt=prompt,
+                                    guard_prompt=args.guard_prompt)
         with inputs as tracks:
             report = export_round(match, args.team, args.round, tracks,
                                   args.output, recognize, source, with_calls=args.calls,
                                   with_correction=args.correct, merge_short=args.merge_short)
         report.update(model=args.model.stem, device=recognize.device, language="zh",
                       temperature=0, initial_prompt=prompt, condition_on_previous_text=False)
+        if args.guard_prompt:
+            report["prompt_guard"] = dict(rule="length-v1", retries=recognize.retries)
         (args.output / "match.json").write_text(
             json.dumps(match, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )

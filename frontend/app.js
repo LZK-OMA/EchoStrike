@@ -92,11 +92,13 @@ function verificationText(row) {
   return row.verification.map((check) => {
     const place = regions.get(check.location) || check.location;
     const reason = reasons[check.reason] || "数据不足";
-    if (check.current_count == null) return place + " · 无法验证（" + reason + "）";
+    const claim = check.reported_count == null ? "至少 1 人" : "报 " + check.reported_count + " 人";
+    if (check.current_count == null) return [place, claim, "无法验证（" + reason + "）"].join(" · ");
     const range = check.window_min == null ? reason :
       "前两秒 " + check.window_min + "–" + check.window_max;
-    const count = check.reported_count == null ? "未报人数" :
-      "报 " + check.reported_count + "，" + (check.count_match ? "人数一致" : "人数不一致");
+    const count = claim + "，" + (check.reported_count == null ?
+      (check.minimum_match ? "符合下限" : "未达下限") :
+      (check.count_match ? "人数一致" : "人数不一致"));
     return [place, "当前 " + check.current_count, check.position_match ? "位置匹配" : "位置不匹配",
       range, count].join(" · ");
   }).join("；");

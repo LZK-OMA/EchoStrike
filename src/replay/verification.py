@@ -119,6 +119,8 @@ class CallVerifier:
             "utterance_id": row.get("id"),
             "location": location,
             "reported_count": call.get("count"),
+            "reported_min_count": 1 if call.get("count") is None else call["count"],
+            "minimum_match": None,
             "current_count": None,
             "window_min": None,
             "window_max": None,
@@ -135,7 +137,9 @@ class CallVerifier:
         if onset is None:
             result["reason"] = "unknown_onset"
             return result
-        if type(onset) is not int or location not in self.regions.ids:
+        count = call.get("count")
+        if (type(onset) is not int or location not in self.regions.ids
+                or (count is not None and (type(count) is not int or count < 1))):
             result["reason"] = "invalid_call"
             return result
         round_info = next((item for item in self.match["rounds"] if item["round"] == number), None)
@@ -163,6 +167,7 @@ class CallVerifier:
             return result
         result["current_count"] = current
         result["position_match"] = current > 0
+        result["minimum_match"] = current >= result["reported_min_count"]
         if call.get("count") is not None:
             result["count_match"] = current == call["count"]
         round_start = round_info["start_ms"]

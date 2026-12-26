@@ -53,13 +53,13 @@ class GeometryTests(unittest.TestCase):
     def test_uses_canonical_asr_dictionary(self):
         path = Path(__file__).parents[1] / "data/dictionaries/de_dust2/locations.json"
         data = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(data["version"], "1.2")
+        self.assertEqual(data["version"], "1.3")
         ids = [item["id"] for item in data["locations"]]
         self.assertEqual(ids, [
             "long_a", "short_a", "long_doors", "site_a", "blue_car", "l_corner", "ninja",
             "mid", "mid_doors", "ct_spawn", "t_spawn", "b1", "b2", "short_b", "site_b",
             "barrels", "sand", "b_tunnels", "b_doors", "x_box", "dog_hole", "under_platform",
-            "a_ramp", "dark_path", "backyard",
+            "a_ramp", "dark_path", "backyard", "a_platform", "pit", "blue_box", "big_box",
         ])
         regions = Regions.load()
         self.assertEqual({key for key in ids if regions.is_calibrated(key)}, {

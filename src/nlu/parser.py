@@ -9,7 +9,7 @@ from pathlib import Path
 DICTIONARY = Path(__file__).resolve().parents[2] / "data/dictionaries/de_dust2/locations.json"
 
 # Only fold variants used in the lexicon and the rules. Never rewrite the caption.
-_VARIANTS = str.maketrans("兩個還門藍車點區來嗎敵邊裡幾對進見後園臺", "两个还门蓝车点区来吗敌边里几对进见后园台")
+_VARIANTS = str.maketrans("兩個還門藍車點區來嗎敵邊裡幾對進見後園臺擊剛殘頂過", "两个还门蓝车点区来吗敌边里几对进见后园台击刚残顶过")
 _NUMBERS = {ch: n for n, ch in enumerate("一二三四五六七八九十", 1)}
 _NUMBERS.update({"两": 2, "俩": 2, "仨": 3})
 _NUMBER = r"(?P<count>[一二两俩三仨四五六七八九十1-9])"
@@ -23,6 +23,14 @@ _REPORT = re.compile(
     rf"(?:{_VERB}?(?:{_QUANTITY}|敌人|对面)|{_VERB}人)"
     r"(?:在架枪|在架|在蹲|都残了|残血)?[了啊呀呢啦哦哎]*"
 )
+# Short sniper warnings require a location. A weapon classifier (一把)
+# must never turn into an exact count of people.
+_SNIPER = re.compile(r"(?:有|是)?(?:[一1那]把)?(?:狙(?:击手)?|g)(?:刚刚|一滴)?[啊呀]?")
+# Match only complete clauses after a known location. HP, gun counts and
+# minimum quantities never imply an exact number of opponents.
+_PRESENCE = re.compile(r"(?:至少[一1](?:个|人|名)?(?:人)?|[一1]滴(?:血)?|残血|很多|好多人)[了啊呀]*")
+_MOVING = re.compile(rf"(?:还|又)?(?:上来|上去|过去|回来|回|顶|去了|摸过来|过来|上)了?{_QUANTITY}(?:包匪)?")
+_CARRIER = re.compile(rf"{_NUMBER}(?:个|名)?包匪")
 _BEFORE = re.compile(
     rf"(?:还有|有|看到|看见)?(?:{_QUANTITY}(?:在|到|去了|进了)?|(?:人|敌人|对面)(?:在|到|去了|进了))"
 )
@@ -68,7 +76,7 @@ def report_spans(clause):
             or re.search(r"我去|我们|你去|你们|队友|自己|别去|没有|没人|不要", text)):
         return []
     before = _BEFORE.match(text)
-    if before and before.group().endswith(("在", "到", "去了", "进了")):
+    if before and before.group().endswith(("在", "到", "去了", "进了", "个", "名")):
         if 2 <= len(text) - before.end() <= 4:
             return [(indices[before.end()], indices[-1] + 1)]
         return []
@@ -76,7 +84,8 @@ def report_spans(clause):
     spans = []
     while pos < len(text):
         for end in range(pos + 2, min(pos + 4, len(text) - 1) + 1):
-            report = _REPORT.match(text, end)
+            report = (_SNIPER.match(text, end) or _REPORT.match(text, end)
+                      or _MOVING.match(text, end))
             if report:
                 spans.append((indices[pos], indices[end - 1] + 1))
                 pos = report.end()
@@ -116,6 +125,15 @@ class CallParser:
             yield None
             return
         lead = clause[:places[0].start()]
+        if len(places) > 1 and places[-1].end() == len(clause):
+            # In a complete list of preposed reports every location must have
+            # its own lead. Do not consume an ordinary postposed count.
+            leads = [_BEFORE.fullmatch(clause[places[i-1].end() if i else 0:p.start()])
+                     for i, p in enumerate(places)]
+            if all(leads):
+                for place, before in zip(places, leads):
+                    yield {"location": self.aliases[place.group()], "count": _count(before)}
+                return
         for i, place in enumerate(places):
             # Each gap belongs to the place on its left. Never borrow a
             # preceding count for the next place in an unpunctuated list.
@@ -135,9 +153,11 @@ class CallParser:
                 yield None
                 return
             else:
-                evidence = _after_location(phrase)
-            if evidence:
-                yield {"location": self.aliases[place.group()], "count": _count(evidence)}
+                evidence = (_after_location(phrase) or _MOVING.fullmatch(phrase)
+                            or _CARRIER.fullmatch(phrase))
+            if evidence or _SNIPER.fullmatch(phrase.strip()) or _PRESENCE.fullmatch(phrase.strip()):
+                yield {"location": self.aliases[place.group()],
+                       "count": _count(evidence) if evidence else None}
             else:
                 yield None
                 # An unrecognised gap could be a directive for the next place.

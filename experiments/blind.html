@@ -54,6 +54,13 @@ progress::-moz-progress-bar{background:var(--accent)}
 #grid button.draft{border:1px dashed #91a4d9}
 #grid button[aria-current=true]{background:var(--accent);color:#fff;font-weight:700}
 #grid button:hover{border-color:var(--accent)}
+#grid button[data-audit=check]{box-shadow:inset 0 0 0 2px #e69a37;border-color:transparent}
+#grid button[data-audit=optional]{border-bottom:3px solid #3882db}
+#auditHelp{grid-column:1/-1;margin-top:10px;font-size:13px;color:var(--muted)}
+#audit{margin-top:14px;padding:11px 14px;background:var(--pale);border-radius:10px;overflow-wrap:anywhere}
+#auditTopic{color:#2847ae}
+#auditNote{margin-top:5px;font-size:14px}
+#undo{flex:none;min-height:30px;padding:3px 9px;font-size:13px}
 #pending{width:100%;color:var(--accent);font-size:14px}
 .footnote{font-size:13px;margin-top:18px;border-top:1px solid var(--line);padding-top:15px;color:var(--muted)}
 .topline{margin-bottom:17px}
@@ -126,7 +133,7 @@ kbd{background:#f3f6fb;border:1px solid var(--line);border-radius:4px;padding:1p
 <header><div>
   <div class="brand">
     <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M7 15v5m5-10v14m5-18v22m5-16v10m5-7v4" stroke="white" stroke-width="2.6" stroke-linecap="round"/></svg>
-    EchoStrike <small>沙二语音盲标</small>
+    EchoStrike <small id="mode">沙二语音盲标</small>
   </div>
   <div class="actions">
     <span id="storage" role="status"></span>
@@ -147,6 +154,7 @@ kbd{background:#f3f6fb;border:1px solid var(--line);border-radius:4px;padding:1p
     </div>
     <div id="grid" aria-label="选择片段"></div>
     <button id="pending">跳到下一个未完成</button>
+    <p id="auditHelp" hidden></p>
     <p class="footnote">原声仅供组内使用。进度只保存在当前浏览器，换设备或移动文件前请备份草稿。</p>
   </aside>
   <section>
@@ -169,6 +177,10 @@ kbd{background:#f3f6fb;border:1px solid var(--line);border-radius:4px;padding:1p
           </div>
         </div>
       </div>
+      <section id="audit" hidden aria-live="polite">
+        <div class="row"><strong id="auditTopic"></strong><button id="undo">还原本条</button></div>
+        <p id="auditNote"></p>
+      </section>
       <label class="label" for="text">原话听写</label>
       <textarea id="text" rows="2" placeholder="按听到的内容记录，保留重复和口头语。听不清的部分请勿猜测。"></textarea>
       <div class="label">点位与敌情</div>
@@ -183,7 +195,7 @@ kbd{background:#f3f6fb;border:1px solid var(--line);border-radius:4px;padding:1p
       <div id="callbox" hidden>
         <div id="calls"></div>
         <button id="add">＋ 添加报点</button>
-        <small>人数不明确时留空，重复的相同报点只记一次。</small>
+        <small>明确有敌人，人数不详时留空，表示至少 1 人。只有明确说出人数才填数字。重复报点只记一次。</small>
       </div>
       <div class="label">标注状态</div>
       <div class="choices" id="status" role="group" aria-label="标注状态">
@@ -199,6 +211,7 @@ kbd{background:#f3f6fb;border:1px solid var(--line);border-radius:4px;padding:1p
     <details><summary>盲标规则与操作说明</summary>
       <p>先独立听写，再标点位。不要参考队友答案、模型输出或比赛画面，不跨片段补全。<span id="workflow">第 01 批双方独立完成后，按相同序号对照分歧，再分工。</span></p>
       <p>只记录明确带地点的敌情。问句、己方行动、否定陈述和单独地名都不算敌情。选「提到点位，无敌情」可以单独标记地名。单报人数不补地点。</p>
+      <p>A小狙、沙地一把狙按敌情记录，人数留空。一把指武器数量。</p>
       <p>听到「B通」不推断为 B1 或 B2，听到「沙地」不代填中门。「油桶」可能指多处，按原话记录，不猜区域。</p>
       <p>「A斜」选 A斜坡，「后花」选后花园。「X箱」和中门分开选，「台下」不代填警家。不同叫法指同一处时，同一次报点只记一遍。</p>
       <p>一段可有多个报点。按说话顺序添加，人数只填明确的正整数。地点不在选项中时，保留原话并标待复核，在备注写明原因。</p>
@@ -211,18 +224,31 @@ kbd{background:#f3f6fb;border:1px solid var(--line);border-radius:4px;padding:1p
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const {task, batch, rater, clips, locations, aliases={}, solo=false} = JSON.parse($("payload").textContent);
-const filename = (solo ? "dust2-solo-" : "dust2-") + batch + "-" + rater;
-const storageKey = "echostrike:asr4:" + task;
+const {task, batch, rater, clips, locations, aliases={}, solo=false, review} = JSON.parse($("payload").textContent);
+const filename = (solo ? "dust2-solo-" : "dust2-") + batch + "-" + rater + (review ? "-checked" : "");
+const storageKey = review ? ["echostrike","asr4","review",task,review.source,review.notesHash].join(":")
+                          : "echostrike:asr4:" + task;
 const num = i => String(i + 1).padStart(clips.length > 99 ? 3 : 2, "0");
 const empty = () => ({transcript:"", kind:"", status:"ok", calls:[], note:"", confirmed:false});
-let rows = clips.map(empty), index = 0;
+let rows = review ? structuredClone(review.rows) : clips.map(empty), index = review?.index ?? 0;
 const current = () => rows[index];
 const audio = $("sound"), wave = $("wave");
 $("rater").textContent = solo ? "单人 · " + rater : rater;
 if (solo) $("workflow").textContent = "单人模式无需等待其他人。每批只导出一次，先完成 01、02、04，定好识别方案后再听 03、05。";
 $("batch").textContent = "第 " + batch + " 批";
-document.title = (solo ? "单人盲标 " : "盲标 ") + batch + " · " + rater + " | EchoStrike";
+document.title = (review ? "标注复核 " : solo ? "单人盲标 " : "盲标 ") + batch + " · " + rater + " | EchoStrike";
+if (review) {
+  $("mode").textContent = "沙二标注复核";
+  $("workflow").textContent = "根据原声判断，可以保留原标注。修改后请重新确认，另存复核版 JSONL。";
+  const optional = review.notes.filter(note => note?.priority === false).length;
+  $("auditHelp").hidden = false;
+  $("auditHelp").textContent = "已载入原标注。橙框请确认，蓝色下划线的 " + optional + " 条可选听。复核进度独立保存。";
+  $("undo").onclick = () => {
+    rows[index] = structuredClone(review.rows[index]);
+    rows[index].confirmed = false;
+    go(index);
+  };
+}
 $("bar").max = clips.length;
 $("total").textContent = " / " + clips.length + " 已确认";
 
@@ -288,6 +314,10 @@ function refresh() {
   rows.forEach((r,i) => {
     if (r.confirmed) counts[r.status]++;
     const button = $("grid").children[i];
+    if (review) {
+      const hint = review.notes[i];
+      button.dataset.audit = !r.confirmed ? "check" : hint?.priority === false ? "optional" : "";
+    }
     button.className = r.confirmed ? r.status : (r.transcript || r.note || r.kind || r.status!=="ok" ? "draft" : "");
     button.setAttribute("aria-current", String(i===index));
     button.title = "片段 " + num(i) + " · " + (r.confirmed ?
@@ -301,6 +331,7 @@ function refresh() {
   $("review").textContent = "复核 " + counts.review;
   $("exclude").textContent = "排除 " + counts.exclude;
   $("pending").disabled = done===rows.length;
+  if (review) $("pending").textContent = done===rows.length ? "已全部确认" : "下一条待确认 · 剩余 " + (rows.length-done) + " 条";
   $("confirm").textContent = done===rows.length ? "导出标注" : "确认并继续 →";
 }
 function changed() {
@@ -380,7 +411,7 @@ function showCalls() {
     place.onchange = () => { c.location = place.value; changed(); };
     const count = document.createElement("input");
     count.type = "number"; count.min = "1"; count.step = "1";
-    count.placeholder = "人数未知";
+    count.placeholder = "至少 1 人";
     count.setAttribute("aria-label","人数 " + (i+1));
     count.value = c.count ?? "";
     count.oninput = () => {
@@ -454,6 +485,14 @@ $("note").oninput = () => { current().note = $("note").value; changed(); };
 function show(i) {
   audio.pause();
   index = i;
+  if (review) {
+    const hint = review.notes[i];
+    $("audit").hidden = !hint;
+    if (hint) {
+      $("auditTopic").textContent = (hint.priority ? "重点复核 · " : "可选重听 · ") + hint.topic;
+      $("auditNote").textContent = hint.why;
+    }
+  }
   audio.src = "data:audio/wav;base64," + clips[i].wav;
   audio.defaultPlaybackRate = audio.playbackRate = Number($("speed").value);
   $("title").textContent = "片段 " + num(i);

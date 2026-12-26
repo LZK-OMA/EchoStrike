@@ -71,6 +71,13 @@ class CorrectionTests(unittest.TestCase):
         self.assertEqual(result, "杀敌两名，沙地有人")
         self.assertEqual(self.engine.parser.parse(result), [{"location": "sand", "count": None}])
 
+    def test_warning_and_preposed_count_require_whole_report(self):
+        for text, caption in (("沙底狙", "沙地狙"), ("閉門G", "B门G"), ("沙底一把狙", "沙地一把狙"),
+                              ("兩個飛口", "兩個中路"), ("拦车去了一个", "蓝车去了一个")):
+            self.assertEqual(self.engine.correct(text)[0], caption)
+        for text in ("沙底狙给我", "两个飞口吗", "闭门G?", "我去沙底狙", "两个烟给我"):
+            self.assertEqual(self.engine.correct(text)[0], text)
+
     def test_leave_aliases_chat_questions_and_commands_intact(self):
         for text in ("", "  ", "拦车", "A大道两个", "中路门有人", "Ｂ １ 有人", "B一有人",
                      "钟门有人吗", "诶大两个？", "钟门没有人", "别去钟门", "我去诶大两人",

@@ -72,6 +72,28 @@ class CallTests(unittest.TestCase):
             self.assertFalse(parser.has_location(text))
             self.check(text)
 
+    def test_team_aliases_keep_geometry_and_weapon_count_separate(self):
+        self.check("两个匪口，平台狙，A大坑两人，蓝箱有人，大箱一个",
+                   ("mid", 2), ("a_platform", None), ("pit", 2),
+                   ("blue_box", None), ("big_box", 1))
+        self.check("平台一个，A平台一个，A包一个", ("a_platform", 1), ("site_a", 1))
+        self.check("中路狙，中路狙，B门狙，B包一个",
+                   ("mid", None), ("b_doors", None), ("site_b", 1))
+        for phrase in ("匪口", "我下大坑了", "平台", "大箱蓝箱", "B平台一个", "A包"):
+            self.check(phrase)
+
+    def test_lower_bounds_and_fragments_with_an_explicit_count(self):
+        self.check("沙地是狙，A小G，L位有一把狙刚刚，中门至少一个，B门一滴",
+                   ("sand", None), ("short_a", None), ("l_corner", None),
+                   ("mid_doors", None), ("b_doors", None))
+        self.check("两个B1两个B1，一个警家一个A门",
+                   ("b1", 2), ("ct_spawn", 1), ("long_doors", 1))
+        self.check("B2上来一个，A小一个包匪，警家回两个",
+                   ("b2", 1), ("short_a", 1), ("ct_spawn", 2))
+        for phrase in ("A小没人", "沙地那把狙给我", "B门一滴水", "警家回一个队友",
+                       "我去B2上一个", "A小一把枪", "中门至少一个吗", "中路给个烟"):
+            self.check(phrase)
+
     def test_order_counts_and_multiple_clauses(self):
         self.check("A大两名，中门还有一个", ("long_a", 2), ("mid_doors", 1))
         self.check("A大两名中门还有一个", ("long_a", 2), ("mid_doors", 1))
@@ -89,6 +111,26 @@ class CallTests(unittest.TestCase):
     def test_unknown_counts_are_not_one_or_zero(self):
         for phrase in ("有人", "好几个", "来了好多人", "有敌人", "两三个", "还有一群人"):
             self.check("中门" + phrase, ("mid_doors", None))
+
+    def test_sniper_warnings_do_not_count_weapons_as_people(self):
+        self.check("A小狙", ("short_a", None))
+        self.check("沙地一把狙，A大有一把狙", ("sand", None), ("long_a", None))
+        self.check("B门狙，B包一个", ("b_doors", None), ("site_b", 1))
+        self.check("A小狙A小狙", ("short_a", None))
+        self.check("沙地狙A小狙", ("sand", None), ("short_a", None))
+        self.check("Ｂ２ １把狙，X箱有狙", ("b2", None), ("x_box", None))
+        self.check("小心A小道狙，小道狙", ("short_a", None))
+
+    def test_sniper_questions_negation_and_weapon_requests_are_not_reports(self):
+        for text in (
+            "狙", "有一把狙", "A小狙？", "沙地有一把狙吗", "A大有没有狙", "B门没狙",
+            "A小不是狙", "A小狙没了", "去A小狙", "我在A小狙", "你去A小狙",
+            "A小狙给我", "A小捡一把狙", "A大掉了一把狙", "B门狙掉了", "A小买一把狙",
+            "给我在沙地买一把狙", "A小有一把狙去捡", "A大有一把AK",
+        ):
+            with self.subTest(text=text):
+                self.check(text)
+        self.check("A小狙吗？B门两个", ("b_doors", 2))
 
     def test_adjacent_duplicates_only(self):
         self.check("A大两个，A大道2人，中门有人，A大两个，A大一个",

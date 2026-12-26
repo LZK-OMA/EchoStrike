@@ -114,13 +114,69 @@ def location_choices():
     return locations, aliases
 
 
+def _page(payload):
+    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return TEMPLATE.read_text(encoding="utf-8").replace("__PAYLOAD__", data)
+
+
 def render(task, clips, locations, aliases):
     public = {key: task[key] for key in ("batch", "rater", "task")}
     if task.get("solo"):
         public["solo"] = True
     public.update(clips=clips, locations=locations, aliases=aliases)
-    payload = json.dumps(public, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    return TEMPLATE.read_text(encoding="utf-8").replace("__PAYLOAD__", payload)
+    return _page(public)
+
+
+def render_review(page_path, export_path, notes_path, output_path):
+    """Build a separate private review page from one complete solo assignment."""
+    # Import here because the collector also uses this module's assignment helpers.
+    from experiments.collect_blind import label
+
+    page_path, export_path, notes_path, output_path = map(
+        Path, (page_path, export_path, notes_path, output_path))
+    if output_path.exists():
+        raise FileExistsError("请选择新的复核页文件名")
+    text = page_path.read_text(encoding="utf-8-sig")
+    _, marker, tail = text.partition('<script id="payload" type="application/json">')
+    if not marker or "</script>" not in tail:
+        raise ValueError("未找到盲标数据")
+    page = json.loads(tail.split("</script>", 1)[0])
+    if page.get("solo") is not True or "review" in page:
+        raise ValueError("复核须使用原单人盲标页")
+    clips = page["clips"]
+    labels = read_lines(export_path)
+    if not clips or len(clips) != len(labels) or len({c["token"] for c in clips}) != len(clips):
+        raise ValueError("原页面片段重复或导出不完整")
+
+    notes = read_json(notes_path)
+    if not isinstance(notes, list):
+        raise ValueError("复核提示须为数组")
+    hints = [None] * len(clips)
+    for item in notes:
+        n = item.get("n") if isinstance(item, dict) else None
+        if (type(n) is not int or not 1 <= n <= len(clips) or hints[n-1] is not None
+                or type(item.get("priority")) is not bool
+                or any(not isinstance(item.get(k), str) or not item[k].strip()
+                       for k in ("topic", "why"))):
+            raise ValueError("复核提示序号重复、越界或字段有误")
+        hints[n-1] = {k: item[k] for k in ("topic", "why", "priority")}
+
+    rows = []
+    for i, (clip, row) in enumerate(zip(clips, labels)):
+        if (row.get("token") != clip["token"]
+                or any(row.get(k) != page[k] for k in ("task", "batch", "rater"))):
+            raise ValueError(f"第 {i+1} 段任务、标注人或顺序不符")
+        data = label(row, page["locations"])
+        kind = "call" if data["calls"] else {True: "mention", False: "none", None: ""}[data["has_location"]]
+        rows.append(dict(transcript=data["transcript"], kind=kind, status=data["status"],
+                         calls=data["calls"], mentions=data["mentioned_locations"], note=data["note"],
+                         confirmed=not (hints[i] and hints[i]["priority"])))
+    first = next((i for i, r in enumerate(rows) if not r["confirmed"]), 0)
+    page["review"] = dict(source=sha256(export_path), notesHash=sha256(notes_path),
+                          rows=rows, notes=hints, index=first)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("x", encoding="utf-8", newline="\n") as out:
+        out.write(_page(page))
 
 
 def build(dataset, output, solo=None):

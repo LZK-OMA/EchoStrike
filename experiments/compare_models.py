@@ -65,7 +65,7 @@ def score(rows):
                 edits=edits, chars=chars, cer=edits / chars if chars else None)
 
 
-def benchmark(checkpoint, waves, repeats, prompt=None):
+def benchmark(checkpoint, waves, repeats, prompt=None, *, progress=None, guard_prompt=False):
     import torch
     import whisper
 
@@ -77,18 +77,29 @@ def benchmark(checkpoint, waves, repeats, prompt=None):
         raise ValueError("Checkpoint SHA-256 does not match the installed Whisper release")
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is required for this GPU comparison")
-    recognize = WhisperBaseline(checkpoint, "cuda", initial_prompt=prompt)
+    recognize = WhisperBaseline(checkpoint, "cuda", initial_prompt=prompt, guard_prompt=guard_prompt)
+    start = time.perf_counter()
+    recognize.load()
+    torch.cuda.synchronize()
+    load_s = time.perf_counter() - start
     # Load and warm up on one fixed waveform. Independent decoding prevents history carryover.
     recognize(waves[0])
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
     seconds = []
+    retries = []
     predictions = None
     for _ in range(repeats):
+        recognize.retries = 0
         start = time.perf_counter()
-        result = [recognize(wave) for wave in waves]
+        result = []
+        for i, wave in enumerate(waves, 1):
+            result.append(recognize(wave))
+            if progress and i % 50 == 0:
+                progress(i, len(waves))
         torch.cuda.synchronize()
         seconds.append(time.perf_counter() - start)
+        retries.append(recognize.retries)
         if predictions is not None and result != predictions:
             raise RuntimeError("Transcripts changed between identical decoding passes")
         predictions = result
@@ -96,13 +107,15 @@ def benchmark(checkpoint, waves, repeats, prompt=None):
     duration = sum(len(w) for w in waves) / 16000
     stats = {
         "model": checkpoint.stem, "sha256": digest, "gpu": torch.cuda.get_device_name(),
-        "initial_prompt": prompt,
+        "initial_prompt": prompt, "load_s": load_s,
         "torch": torch.__version__, "whisper": whisper.__version__,
         "audio_s": duration, "passes_s": seconds, "median_s": elapsed,
         "rtf": elapsed / duration,
         "peak_allocated_mib": torch.cuda.max_memory_allocated() / 1024 ** 2,
         "empty": sum(not text for text in predictions),
     }
+    if guard_prompt:
+        stats.update(prompt_guard="length-v1", retry_counts=retries)
     return predictions, stats
 
 

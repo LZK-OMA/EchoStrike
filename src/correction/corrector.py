@@ -25,7 +25,7 @@ class Corrector:
             raise ValueError("Need at least two distinct location IDs")
         self.config = dict(map=self.parser.map, dictionary_version=self.parser.version,
                            dictionary_sha256=hashlib.sha256(raw).hexdigest(),
-                           pypinyin=pypinyin.__version__, rules="pinyin-v1",
+                           pypinyin=pypinyin.__version__, rules="pinyin-v2",
                            max_distance=max_distance, min_margin=min_margin)
 
     def _rank(self, original):

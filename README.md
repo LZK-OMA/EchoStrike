@@ -71,7 +71,9 @@ The ASR export contains its own match manifest, captions and audio. Copying the 
 
 The viewer counts living opponents at the latest valid frame at or before speech onset. It reports the minimum and maximum separately over the preceding two seconds. A missing window can still leave a valid current count. An unknown onset, ambiguous boundary, absent player or unverified timing can prevent a verdict.
 
-The [shared Dust II dictionary](data/dictionaries/de_dust2/locations.json) has 25 locations in v1.2. Nine have mapped regions. A player outside all named areas can still be excluded from a known target using XYZ. Unmapped targets remain unknown.
+The [shared Dust II dictionary](data/dictionaries/de_dust2/locations.json) has 29 locations in v1.3. Nine have mapped regions. A player outside all named areas can still be excluded from a known target using XYZ. Unmapped targets remain unknown.
+
+An enemy call with no exact count means **at least one**. Replay checks this lower bound separately. See the [ASR-4 experiment guide](docs/10-asr4-experiments.md) and [development results](report/asr4-development.md).
 
 ## Troubleshooting
 
