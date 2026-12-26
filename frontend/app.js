@@ -28,6 +28,7 @@ let running = false,
   lastTime,
   request,
   ready = false;
+let captions = [], activeCaption = null;
 const regions = new Map(),
   cards = new Map(),
   sides = new Map();
@@ -70,6 +71,57 @@ function buildMap() {
     button.onclick = () => focusPlayer(player);
     cards.set(player, button);
   }
+}
+function audioUrl(relative) {
+  return "/audio/" + relative.split("/").map(encodeURIComponent).join("/");
+}
+function verificationText(row) {
+  const checks = row.verification || [];
+  if (!checks.length) return "无结构化报点";
+  return checks.map((check) => {
+    const place = regions.get(check.location) || check.location;
+    if (check.status !== "ok") return place + " · 无法验证（" + (check.reason || "未知原因") + "）";
+    const range = check.window_min + "–" + check.window_max;
+    const count = check.reported_count === null ? "未报人数" :
+      "报 " + check.reported_count + "，" + (check.count_match ? "人数一致" : "人数不一致");
+    return place + " · 当前 " + check.current_count + " · 前两秒 " + range + " · " + count;
+  }).join("；");
+}
+function renderCaptions(now = round?.start_ms || 0) {
+  const list = $("caption-list");
+  if (!list) return;
+  let current = null;
+  list.replaceChildren();
+  for (const row of captions) {
+    const button = document.createElement("button");
+    const active = now >= row.start_ms && now < row.end_ms;
+    if (active && !current) current = row;
+    button.className = "caption" + (active ? " active" : "");
+    button.type = "button";
+    button.innerHTML = '<time></time><span class="speaker"></span><span class="raw"></span><span class="text"></span>';
+    button.querySelector("time").textContent = format(row.onset_ms - round.start_ms);
+    button.querySelector(".speaker").textContent = row.speaker || "团队";
+    button.querySelector(".raw").textContent = row.raw_text || "（空转写）";
+    button.querySelector(".text").textContent = row.text || "";
+    button.title = "点击跳到开口前 2 秒";
+    button.onclick = () => {
+      const target = Math.max(round.start_ms, row.onset_ms - 2000);
+      seek(target - round.start_ms);
+      const audio = $("audio");
+      if (row.audio) {
+        audio.src = audioUrl(row.audio);
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+      }
+      $("verification").textContent = verificationText(row);
+    };
+    list.append(button);
+  }
+  if (current && current !== activeCaption) {
+    activeCaption = current;
+    $("verification").textContent = verificationText(current);
+  }
+  $("caption-status").textContent = captions.length ? captions.length + " 条字幕" : "当前回合没有字幕";
 }
 function focusPlayer(player) {
   selected = selected === player ? null : player;
@@ -194,6 +246,7 @@ function render(force = false) {
     draw(frame, index);
     lastFrame = frame;
   }
+  renderCaptions(now);
   $("current").textContent = format(position);
   $("clock").textContent = "录像 " + format(now);
   $("phase").textContent =
@@ -242,8 +295,11 @@ async function loadRound(index, preview = false) {
   round = match.rounds[index];
   try {
     const data = await get("/api/round/" + round.round);
+    const rows = await get("/api/round/" + round.round + "/verification");
     if (token !== generation) return;
     frames = data;
+    captions = rows;
+    activeCaption = null;
     duration = round.end_ms - round.start_ms;
     const freezeFrame = frames.find((f) => f.tick === round.freeze_end_tick);
     freeze = freezeFrame ? freezeFrame.time - round.start_ms : null;

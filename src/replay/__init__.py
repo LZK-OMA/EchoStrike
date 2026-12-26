@@ -5,10 +5,12 @@ from functools import lru_cache
 from itertools import groupby
 
 from src.map import Regions, radar
+from .verification import CallVerifier
 
 
 class Replay:
     def __init__(self, folder):
+        self.folder = folder.resolve()
         self.match = json.loads((folder / "match.json").read_text(encoding="utf-8-sig"))
         if (
             self.match["map"] != "de_dust2"
@@ -20,6 +22,20 @@ class Replay:
         self.file = folder / "states.jsonl"
         self.roster = {pid for members in self.match["teams"].values() for pid in members}
         self.rounds = {r["round"]: r for r in self.match["rounds"]}
+        self._utterances = CallVerifier.load_utterances(folder, self.match)
+        self.audio_files = set()
+        for rows in self._utterances.values():
+            for row in rows:
+                relative = row.get("audio")
+                if not isinstance(relative, str):
+                    continue
+                target = (self.folder / relative).resolve()
+                try:
+                    target.relative_to(self.folder)
+                except ValueError:
+                    continue
+                if target.is_file():
+                    self.audio_files.add(relative.replace("\\", "/"))
         self.offsets = {}
         previous = None
         # Keep byte offsets only. Loading a long match should not retain every state in RAM.
@@ -39,6 +55,13 @@ class Replay:
                 if number not in self.offsets:
                     self.offsets[number] = handle.tell() - len(line)
                 previous = key
+
+    def utterances(self, number):
+        return [dict(row) for row in self._utterances.get(number, [])]
+
+    def verification(self, number):
+        verifier = CallVerifier(self.match, self.regions, {number: self.frames(number)})
+        return verifier.verify_round(self.utterances(number))
 
     def states(self, number):
         if number not in self.offsets:
