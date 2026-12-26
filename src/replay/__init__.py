@@ -61,7 +61,13 @@ class Replay:
 
     def verification(self, number):
         verifier = CallVerifier(self.match, self.regions, {number: self.frames(number)})
-        return verifier.verify_round(self.utterances(number))
+        rows = verifier.verify_round(self.utterances(number))
+        for row in rows:
+            audio = row.get("audio")
+            row["audio_available"] = (
+                isinstance(audio, str) and audio.replace("\\", "/") in self.audio_files
+            )
+        return rows
 
     def states(self, number):
         if number not in self.offsets:

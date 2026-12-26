@@ -47,18 +47,17 @@ def handler(replay):
                         k: m[k] for k in ("match", "map", "rounds", "teams", "sample_ms", "sync")
                     }
                     result["regions"] = replay.regions.overlay()
-                elif path in {f"/api/round/{r}" for r in replay.rounds}:
-                    result = replay.frames(int(path.rsplit("/", 1)[-1]))
-                elif path.startswith("/api/round/") and path.endswith("/utterances"):
-                    number = int(path.split("/")[3])
-                    if number not in replay.rounds:
+                elif path.startswith("/api/round/"):
+                    key, slash, resource = path.removeprefix("/api/round/").partition("/")
+                    number = next((n for n in replay.rounds if str(n) == key), None)
+                    routes = {
+                        "": replay.frames,
+                        "/utterances": replay.utterances,
+                        "/verification": replay.verification,
+                    }
+                    if number is None or slash + resource not in routes:
                         return self.send_error(404)
-                    result = replay.utterances(number)
-                elif path.startswith("/api/round/") and path.endswith("/verification"):
-                    number = int(path.split("/")[3])
-                    if number not in replay.rounds:
-                        return self.send_error(404)
-                    result = replay.verification(number)
+                    result = routes[slash + resource](number)
                 else:
                     return self.send_error(404)
                 content = json.dumps(result, allow_nan=False, separators=(",", ":")).encode()

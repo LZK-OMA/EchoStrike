@@ -2,6 +2,9 @@
 
 import argparse
 import json
+import math
+import struct
+import wave
 from pathlib import Path
 
 
@@ -20,7 +23,16 @@ ROUTES = [
 ]
 
 
-def build(folder):
+def write_tone(path, frequency):
+    """Create a one-second clip with 200 ms of leading silence, matching onset_ms."""
+    with wave.open(str(path), "wb") as stream:
+        stream.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        samples = [0] * 3200
+        samples.extend(int(3000 * math.sin(2 * math.pi * frequency * i / 16000)) for i in range(12800))
+        stream.writeframes(struct.pack("<16000h", *samples))
+
+
+def build(folder, with_audio=False):
     folder.mkdir(parents=True, exist_ok=False)
     ids = [f"p{i:02d}" for i in range(1, 11)]
     match = dict(
@@ -46,6 +58,10 @@ def build(folder):
             calls=[dict(location="mid_doors", count=None)],
         ),
     ]
+    if with_audio:
+        (folder / "audio").mkdir()
+        for row, frequency in zip(utterances, (440, 660), strict=True):
+            write_tone(folder / row["audio"], frequency)
     with (folder / "utterances.jsonl").open("x", encoding="utf-8") as handle:
         for row in utterances:
             handle.write(json.dumps(row, ensure_ascii=False) + chr(10))
@@ -84,4 +100,6 @@ def build(folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="生成用于二维回放的虚构沙二回合")
     parser.add_argument("folder", type=Path)
-    build(parser.parse_args().folder)
+    parser.add_argument("--with-audio", action="store_true", help="生成与字幕同步的测试音")
+    args = parser.parse_args()
+    build(args.folder, args.with_audio)

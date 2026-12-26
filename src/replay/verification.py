@@ -59,8 +59,13 @@ class CallVerifier:
                 if not isinstance(row.get("calls", []), list):
                     raise ValueError("utterance calls must be a list")
                 result.setdefault(number, []).append(row)
+
+        def sort_key(row):
+            onset = row.get("onset_ms")
+            return (onset if type(onset) is int else row.get("start_ms", -1), row.get("id", ""))
+
         for rows in result.values():
-            rows.sort(key=lambda row: (row.get("onset_ms", -1), row.get("id", "")))
+            rows.sort(key=sort_key)
         return result
 
     def _speaker_team(self, speaker):
@@ -90,17 +95,21 @@ class CallVerifier:
             return window, False
         return window, True
 
-    @staticmethod
-    def _count(frame, enemy_ids, location):
-        players = frame["players"]
-        if any(player not in players for player in enemy_ids):
-            return None
-        if any(players[player]["alive"] and players[player]["location"] is None for player in enemy_ids):
-            return None
-        return sum(
-            bool(players[player]["alive"] and players[player]["location"] == location)
-            for player in enemy_ids
-        )
+    def _count(self, frame, enemy_ids, location):
+        count = 0
+        for pid in enemy_ids:
+            player = frame["players"].get(pid)
+            if player is None:
+                return None
+            if not player["alive"]:
+                continue
+            if player["location"] == location:
+                count += 1
+            elif player["location"] is None and not self.regions.definitely_outside(
+                location, player.get("xyz")
+            ):
+                return None
+        return count
 
     def verify_call(self, row, call):
         number = row["round"]
@@ -122,6 +131,9 @@ class CallVerifier:
         }
         if not self.match.get("sync", {}).get("verified", False):
             result["reason"] = "sync_unverified"
+            return result
+        if onset is None:
+            result["reason"] = "unknown_onset"
             return result
         if type(onset) is not int or location not in self.regions.ids:
             result["reason"] = "invalid_call"

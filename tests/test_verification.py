@@ -1,4 +1,4 @@
-﻿import unittest
+import unittest
 
 from src.map import Regions
 from src.replay.verification import CallVerifier, calibrate_sync
@@ -91,6 +91,24 @@ class VerificationTests(unittest.TestCase):
             self.row(), {"location": "long_a", "count": 2}
         )
         self.assertEqual(result["reason"], "missing_player_data")
+
+    def test_unlabelled_enemy_clearly_outside_target(self):
+        frames = make_frames()
+        for frame in frames:
+            frame["players"]["p08"].update(location=None, xyz=[0, 0, 0])
+        result = self.verifier(frames=frames).verify_call(self.row(), {"location": "long_a"})
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual((result["current_count"], result["window_min"]), (2, 2))
+        self.assertIsNone(result["count_match"])
+
+    def test_target_boundary_overlap_and_missing_coordinates_stay_unknown(self):
+        for xyz in ([1268, 2036, 0], [1400, 1500, 0], [None, 0, 0]):
+            with self.subTest(xyz=xyz):
+                frames = make_frames()
+                frames[-1]["players"]["p08"].update(location=None, xyz=xyz)
+                result = self.verifier(frames=frames).verify_call(self.row(), {"location": "long_a"})
+                self.assertIsNone(result["current_count"])
+                self.assertIsNone(result["position_match"])
 
     def test_unknown_speaker_does_not_infer_team(self):
         result = self.verifier().verify_call(self.row("p99"), {"location": "long_a", "count": 2})
