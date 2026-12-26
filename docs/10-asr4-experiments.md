@@ -81,4 +81,14 @@ python -m src.replay "$run\replay-r07"
 
 开发复核后固定测试方案。主方案采用 Small E 逐段识别。Small 和 large-v3-turbo 均测试 A～E，Medium 仅测试 A、C。同人合并对照使用三种模型的 A、C 和前两种模型的 B、D。合并与 E 不叠加。保存词典、模型、提示、回退、纠错、切分、解析规则和代码版本到本机 `runs/dev-v4/test-plan.json`。
 
-按顺序独立盲标 03、05，每批一份完整导出。回收时用 `--split test` 和对应两份导出，解码及合并命令也显式指定 `--split test`。正式测试只运行固定方案一次，结果单独存放。即使测试结果较弱也要如实记录。
+## 5. 正式测试
+
+按顺序独立盲标 03、05，每批导出一份完整的 JSONL，放到 `outputs/ASR4-Dust2/quality`。请保留导出文件名。若同批存在多个版本，脚本优先选择文件名带 `-checked` 的版本，其次是 `-reviewed`，最后才是原名。也可用 `--inputs` 按 03、05 的顺序明确指定两份文件。
+
+在已安装实验依赖的环境中运行 `python -B -m experiments.asr4_test_run`。预检只查看导出文件是否存在且非空，不会读取测试内容或启动推理。若当前工作区保留了本机依赖和快捷入口，可在项目根目录运行同等的预检命令。
+
+~~~powershell
+python -B outputs/ASR4-Dust2/run.py
+~~~
+
+核对预检输出中 `selected_exports` 的两条路径，确认均为最终版后，给预检命令加上 `--execute` 才会开始。脚本校验来源，封存标注，执行 12 组逐段实验和 10 组合并对照。正式测试只运行固定方案一次，保留所有结果。中断恢复、结果字段和英文报告生成见[运行说明](../report/README.md)。`runs/test-v1/report` 储存汇总表，真实语音和逐条结果仅留在本地。

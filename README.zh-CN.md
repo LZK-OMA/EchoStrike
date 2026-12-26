@@ -75,6 +75,8 @@ Copy-Item -LiteralPath "$replay\states.jsonl" -Destination $voice
 
 明确有敌人、确切人数未知时按**至少 1 人**核对下限。详见 [ASR-4 实验步骤](docs/10-asr4-experiments.md)和[开发集结果](report/asr4-development.md)。
 
+[英文报告](report/EchoStrike.md)包含系统流程、开发集评估和局限。另见[报告生成与正式测试说明](report/README.md)。
+
 ## 常见问题
 
 | 现象 | 处理方法 |

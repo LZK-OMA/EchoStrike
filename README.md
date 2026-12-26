@@ -75,6 +75,8 @@ The [shared Dust II dictionary](data/dictionaries/de_dust2/locations.json) has 2
 
 An enemy call with no exact count means **at least one**. Replay checks this lower bound separately. See the [ASR-4 experiment guide](docs/10-asr4-experiments.md) and [development results](report/asr4-development.md).
 
+The [English report](report/EchoStrike.md) covers the system, development evaluation and limitations. See the [report build and evaluation guide](report/README.md) for the PDF and the separate held-out procedure.
+
 ## Troubleshooting
 
 | Symptom | What to check |
