@@ -32,6 +32,23 @@ def build(folder):
         sync={"verified": False, "offset_ms": 0},
     )
     (folder / "match.json").write_text(json.dumps(match, indent=2), encoding="utf-8")
+    utterances = [
+        dict(
+            match="sample01", round=1, id="u01", speaker="p01", source="staged",
+            audio="audio/u01.wav", start_ms=6000, onset_ms=6200, end_ms=7000,
+            raw_text="A大两名", text="A大两名",
+            calls=[dict(location="long_a", count=2)],
+        ),
+        dict(
+            match="sample01", round=1, id="u02", speaker="p01", source="staged",
+            audio="audio/u02.wav", start_ms=9000, onset_ms=9200, end_ms=10000,
+            raw_text="中门有人", text="中门有人",
+            calls=[dict(location="mid_doors", count=None)],
+        ),
+    ]
+    with (folder / "utterances.jsonl").open("x", encoding="utf-8") as handle:
+        for row in utterances:
+            handle.write(json.dumps(row, ensure_ascii=False) + chr(10))
     with (folder / "states.jsonl").open("x", encoding="utf-8") as handle:
         for ms in range(0, 16001, 125):
             elapsed = min(12000, max(0, ms - 2000))

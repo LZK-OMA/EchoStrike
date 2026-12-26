@@ -142,6 +142,39 @@ main {
   height: calc(100dvh - 64px);
   padding: 0 3.2vw 20px;
 }
+.caption-panel {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #101720;
+  padding: 10px 12px;
+  min-height: 86px;
+  max-height: 190px;
+  overflow: auto;
+}
+.caption-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--dim);
+  margin-bottom: 7px;
+}
+.caption-heading strong { color: var(--white); }
+.caption-heading audio { margin-left: auto; width: min(330px, 48vw); height: 30px; }
+.caption-list { display: grid; gap: 5px; }
+.caption {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 32px;
+  border: 1px solid transparent;
+  background: #151f2a;
+  text-align: left;
+}
+.caption.active { border-color: var(--accent); background: #1b3036; }
+.caption time { width: 62px; color: var(--dim); font-family: var(--mono); }
+.caption .speaker { width: 48px; color: var(--accent); }
+.caption .raw { color: #aebdca; margin-right: 10px; }
+.caption .text { color: var(--white); font-weight: 600; }
+.verification { color: #c8b187; min-height: 18px; font-size: 12px; padding-top: 6px; }
 .toolbar,
 .controls {
   display: grid;

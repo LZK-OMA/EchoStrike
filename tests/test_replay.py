@@ -120,3 +120,20 @@ class ReplayTests(unittest.TestCase):
             with self.assertRaises(HTTPError) as err:
                 urlopen(base + path, timeout=5)
             self.assertEqual(err.exception.code, 404)
+
+    def test_caption_and_verification_api(self):
+        replay = Replay(self.directory)
+        self.assertEqual([row["id"] for row in replay.utterances(1)], ["u01", "u02"])
+        checks = replay.verification(1)
+        self.assertEqual(checks[0]["verification"][0]["reason"], "sync_unverified")
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler(replay))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        base = f"http://127.0.0.1:{server.server_port}"
+        with urlopen(base + "/api/round/1/verification", timeout=5) as response:
+            self.assertEqual(json.load(response)[0]["verification"][0]["reason"], "sync_unverified")
+        with self.assertRaises(HTTPError) as err:
+            urlopen(base + "/audio/../match.json", timeout=5)
+        self.assertEqual(err.exception.code, 404)

@@ -2,9 +2,10 @@
 
 import argparse
 import json
+import mimetypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from src.map import ROOT
 from . import Replay
@@ -27,6 +28,17 @@ def handler(replay):
             if path in ASSETS:
                 file, mime = ASSETS[path]
                 content = (ROOT / "frontend" / file).read_bytes()
+            elif path.startswith("/audio/"):
+                relative = unquote(path.removeprefix("/audio/"))
+                target = (replay.folder / relative).resolve()
+                try:
+                    target.relative_to(replay.folder)
+                except ValueError:
+                    return self.send_error(404)
+                if not target.is_file() or relative not in replay.audio_files:
+                    return self.send_error(404)
+                mime = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+                content = target.read_bytes()
             else:
                 mime = "application/json"
                 if path == "/api/match":
@@ -37,6 +49,16 @@ def handler(replay):
                     result["regions"] = replay.regions.overlay()
                 elif path in {f"/api/round/{r}" for r in replay.rounds}:
                     result = replay.frames(int(path.rsplit("/", 1)[-1]))
+                elif path.startswith("/api/round/") and path.endswith("/utterances"):
+                    number = int(path.split("/")[3])
+                    if number not in replay.rounds:
+                        return self.send_error(404)
+                    result = replay.utterances(number)
+                elif path.startswith("/api/round/") and path.endswith("/verification"):
+                    number = int(path.split("/")[3])
+                    if number not in replay.rounds:
+                        return self.send_error(404)
+                    result = replay.verification(number)
                 else:
                     return self.send_error(404)
                 content = json.dumps(result, allow_nan=False, separators=(",", ":")).encode()

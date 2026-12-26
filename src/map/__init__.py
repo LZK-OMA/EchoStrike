@@ -29,12 +29,18 @@ class Regions:
     def __init__(self, data):
         if data["map"] != "de_dust2":
             raise ValueError("location dictionary map mismatch")
+        self.definitions = {region["id"]: region for region in data["locations"]}
+        self.ids = set(self.definitions)
         self.entries = []
-        for region in data["locations"]:
+        for region in self.definitions.values():
             if len(region["polygon"]) < 3:
                 continue
             xs, ys = zip(*region["polygon"])
             self.entries.append((min(xs), max(xs), min(ys), max(ys), region))
+
+    def is_calibrated(self, location):
+        region = self.definitions.get(location)
+        return bool(region and len(region.get("polygon", [])) >= 3)
 
     @classmethod
     def load(cls):
