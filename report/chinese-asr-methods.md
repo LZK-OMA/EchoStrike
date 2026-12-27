@@ -1,6 +1,6 @@
 # Reproducing the Chinese ASR development comparison
 
-The comparison uses only Dust II batches 01, 02 and 04. The decoder checks the development manifest, skips the pilot and enforces the original clip hashes. It has no test switch. The [frozen Whisper procedure](README.md) remains separate.
+The comparison uses only Dust II batches 01, 02 and 04. The development decoder checks the manifest, skips the pilot and enforces the original clip hashes. It has no test switch. Only the [official runner](README.md) combines the original Whisper study with the fixed three-source candidate on held-out data.
 
 ## Why compare Chinese models?
 

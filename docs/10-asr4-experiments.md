@@ -79,16 +79,22 @@ python -m experiments.asr4_replay --dataset $data --replay "$root\replay" --pred
 python -m src.replay "$run\replay-r07"
 ~~~
 
-开发复核后固定测试方案。主方案采用 Small E 逐段识别。Small 和 large-v3-turbo 均测试 A～E，Medium 仅测试 A、C。同人合并对照使用三种模型的 A、C 和前两种模型的 B、D。合并与 E 不叠加。保存词典、模型、提示、回退、纠错、切分、解析规则和代码版本到本机 `runs/dev-v4/test-plan.json`。
+原 Whisper 对照实验以 Small E 逐段识别为主。Small 和 large-v3-turbo 均测试 A～E，Medium 仅测试 A、C。同人合并对照使用三种模型的 A、C 和前两种模型的 B、D。合并与 E 不叠加。词典、模型、提示、回退、纠错、切分、解析规则和代码版本保存在本机 `runs/dev-v4/test-plan.json`。
 
 ## 5. 正式测试
 
+根据 [01、02、04 的开发结果](../report/asr4-chinese-models.md)，正式测试的主方案固定为三路整句选择。默认使用带队内词表的 Qwen3-ASR 1.7B，再参考带标准点位词表的 Qwen3-ASR 0.6B 和 Whisper Small E。每段只保留一路完整字幕，不能从另一句借人数。三路方案与原 Small E 的差异还包含解析规则的改动，不能把全部提升归因于更换模型。
+
+[补充方案](../experiments/asr4_trio_plan.json)与本机 `runs/dev-cn1/trio-plan.json` 必须逐字节相同。保留原开发记录、两份 Qwen 缓存和 `models` 下的两个 Qwen 模型目录。原有的 22 组 Whisper 对照不变。补充表按固定顺序列出原 Small E、单路 1.7B、双路 Qwen、三路组合，共计 25 个不同配置。六路探索方案不进入正式测试。
+
 按顺序独立盲标 03、05，每批导出一份完整的 JSONL，放到 `outputs/ASR4-Dust2/quality`。请保留导出文件名。若同批存在多个版本，脚本优先选择文件名带 `-checked` 的版本，其次是 `-reviewed`，最后才是原名。也可用 `--inputs` 按 03、05 的顺序明确指定两份文件。
 
-在已安装实验依赖的环境中运行 `python -B -m experiments.asr4_test_run`。预检只查看导出文件是否存在且非空，不会读取测试内容或启动推理。若当前工作区保留了本机依赖和快捷入口，可在项目根目录运行同等的预检命令。
+在已安装[中文模型依赖](../report/chinese-asr-methods.md)的环境中运行 `python -B -m experiments.asr4_test_run`。预检核对两份方案、代码、模型文件和依赖版本。对测试标注只检查文件是否存在且非空，不读取测试内容或启动推理。当前工作区可在项目根目录使用本机快捷入口。
 
 ~~~powershell
 python -B outputs/ASR4-Dust2/run.py
 ~~~
 
-核对预检输出中 `selected_exports` 的两条路径，确认均为最终版后，给预检命令加上 `--execute` 才会开始。脚本校验来源，封存标注，执行 12 组逐段实验和 10 组合并对照。正式测试只运行固定方案一次，保留所有结果。中断恢复、结果字段和英文报告生成见[运行说明](../report/README.md)。`runs/test-v1/report` 储存汇总表，真实语音和逐条结果仅留在本地。
+所有 `checks` 都为真后，核对 `selected_exports` 的两条路径。确认均为最终版后，给预检命令加上 `--execute` 才会开始。脚本只封存一次标注，复用 Small E 的原始识别结果，分两次加载 Qwen。中断后按[运行说明](../report/README.md)恢复，已完成的阶段会核验后跳过。正式测试只运行一次，保留所有结果。
+
+主结果见 `runs/test-v1/trio-report/results.md`，原 Whisper 汇总见 `runs/test-v1/report/results.md`。两处都有 CSV 和 JSON。点位 F1、字符错误率、误报、人数与地点同时正确的比例均按同一份有效标注计算。仅提示敌人出现但人数未知的样本参与点位评分，人数留空。真实语音和逐条结果仅留在本地。

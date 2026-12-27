@@ -173,12 +173,15 @@ def _pct(value):
 
 
 def markdown(data):
-    title = "Held-out test" if data["split"] == "test" else "Development rehearsal"
+    title = "Held-out test | Whisper comparison" if data["split"] == "test" else "Development rehearsal"
     status = data["status"]
     primary = next(r for r in data["rows"] if r["condition"] == "clip"
                    and f"{r['model']} {r['group']}" == data["primary"])
-    lines = [f"# EchoStrike | {title}", "",
-             f"The fixed primary configuration is **{data['primary']}**, independently decoded. "
+    lines = [f"# EchoStrike | {title}", ""]
+    if data["split"] == "test":
+        lines.extend(["This table covers the original Whisper study. See the "
+                      "[three-source comparison](../trio-report/results.md) for the overall primary result.", ""])
+    lines += [f"The fixed primary configuration is **{data['primary']}**, independently decoded. "
              f"Quality metrics use {status['ok']} accepted clips. "
              f"{status['review']} pending and {status['exclude']} excluded clips are outside scoring.", "",
              f"The primary system recovered **{primary['tp']} of {primary['tp'] + primary['fn']}** "

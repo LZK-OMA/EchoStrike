@@ -9,6 +9,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from experiments import asr4_trio as trio
 from experiments.asr4_data import seal
 from experiments.asr4_decode import decode
 from experiments.asr4_score import evaluate
@@ -121,18 +122,22 @@ def _save(run, status):
 def _verify_outputs(run, status):
     if sha256(run / "test-plan.json") != PLAN_SHA256:
         raise ValueError("Run plan changed")
+    if (sha256(run / "trio-plan.json") != status["trio_plan_sha256"]
+            or sha256(trio.LOCK) != status["trio_plan_sha256"]):
+        raise ValueError("Run trio plan changed")
     for key, hashes in status["completed"].items():
         if _hashes(run / key) != hashes:
             raise ValueError(f"Completed step changed: {key}")
 
 
-def _begin(root, run, plan, inputs, resume):
+def _begin(root, run, plan, inputs, resume, extra_sha):
     """Only publish a new run after validating both exports in staging."""
     digests = {k: sha256(p) for k, p in inputs.items()}
     if resume:
         status = read_json(run / "status.json")
         if (status["state"] not in ("running", "failed") or status["inputs"] != digests
-                or status["plan_sha256"] != PLAN_SHA256):
+                or status["plan_sha256"] != PLAN_SHA256 or "labels" not in status["completed"]
+                or status.get("trio_plan_sha256") != extra_sha or status.get("primary") != "trio"):
             raise ValueError("Cannot resume a finished run or changed inputs")
         _verify_outputs(run, status)
         return status
@@ -150,9 +155,11 @@ def _begin(root, run, plan, inputs, resume):
             raise ValueError("Test reference snapshot differs from plan or exports")
         original = root / "runs/dev-v4/test-plan.json"
         (target / "test-plan.json").write_bytes(original.read_bytes())
-        if sha256(target / "test-plan.json") != PLAN_SHA256:
+        (target / "trio-plan.json").write_bytes(trio.LOCK.read_bytes())
+        if sha256(target / "test-plan.json") != PLAN_SHA256 or sha256(target / "trio-plan.json") != extra_sha:
             raise ValueError("Plan changed while sealing")
         status = dict(state="running", inputs=digests, plan_sha256=PLAN_SHA256,
+                      primary="trio", trio_plan_sha256=extra_sha,
                       references_sha256=snapshot["references_sha256"],
                       completed={"labels": _hashes(labels)}, attempts=[])
         _save(target, status)
@@ -165,7 +172,12 @@ def _publish(run):
     publish(run)
 
 
-def _stages(root, run, plan, models, demo, extractor, status):
+def _publish_trio(run):
+    from experiments.asr4_trio_report import publish_trio
+    publish_trio(run)
+
+
+def _stages(root, run, plan, models, demo, extractor, status, extra, qwen_dir):
     def step(key, fn, **kwargs):
         if key in status["completed"]:
             return
@@ -216,9 +228,14 @@ def _stages(root, run, plan, models, demo, extractor, status):
             or len(summary["results"]) != len(expected)
             or {(r["model"], r["group"]) for r in summary["results"]} != expected):
         raise ValueError("Inconsistent independent scores")
+    trio.stages(step, data, run, plan, extra, qwen_dir)
     _frozen(root / "runs/dev-v4")
+    if trio.frozen(root, PLAN_SHA256)[1] != status["trio_plan_sha256"]:
+        raise ValueError("Trio plan changed during the run")
     _verify_outputs(run, status)
     step("report", _publish, run=run)
+    step("trio-report", _publish_trio, run=run)
+    _verify_outputs(run, status)
 
 
 def main(argv=None):
@@ -226,6 +243,7 @@ def main(argv=None):
     cli.add_argument("--root", type=Path, default=PROJECT / "outputs/ASR4-Dust2")
     cli.add_argument("--inputs", nargs=2, type=Path, metavar=("BATCH03", "BATCH05"))
     cli.add_argument("--models", type=Path, help="Directory containing the three Whisper checkpoints")
+    cli.add_argument("--qwen-models", type=Path, help="Parent of both local Qwen3-ASR directories")
     cli.add_argument("--small", type=Path, help="Override only the small checkpoint")
     cli.add_argument("--demo", type=Path, help="Original DEMO or ZIP, matched by SHA-256 on execution")
     cli.add_argument("--extractor", type=Path,
@@ -253,9 +271,16 @@ def main(argv=None):
     checks["frozen"] = True
     for model, path in checkpoints.items():
         checks[model] = path.is_file() and path.stem == model and sha256(path) == plan["checkpoints"][model]
+    extra, extra_sha = trio.frozen(root, PLAN_SHA256)
+    qwen_dir = (args.qwen_models or root / "models").resolve()
+    additional, missing_packages = trio.readiness(extra, qwen_dir)
+    checks["trio_frozen"] = True
+    checks.update(additional)
     missing = {b: str(inputs[b]) for b in BATCHES if not checks[b]}
     selected = {b: str(inputs[b].absolute()) for b in BATCHES if checks[b]}
     print(json.dumps(dict(checks=checks, selected_exports=selected, missing_exports=missing,
+                          primary=extra["primary"], order=extra["order"], trio_plan_sha256=extra_sha,
+                          missing_or_mismatched_packages=missing_packages,
                           output=str(run), execute=args.execute),
                      indent=2), flush=True)
     if not args.execute:
@@ -271,21 +296,23 @@ def main(argv=None):
             raise ValueError("Test manifest differs from frozen plan")
         demo = _demo(dataset, args.demo, args.extractor)
         _environment(plan)
-        status = _begin(root, run, plan, inputs, args.resume)
+        trio.environment()
+        status = _begin(root, run, plan, inputs, args.resume, extra_sha)
         status.update(state="running", active=None)
         status.pop("error", None)
         status["attempts"].append(dict(started_utc=datetime.now(timezone.utc).isoformat(),
                                       runner_sha256=sha256(Path(__file__)), resume=args.resume))
         _save(run, status)
         try:
-            _stages(root, run, plan, checkpoints, demo, args.extractor, status)
+            _stages(root, run, plan, checkpoints, demo, args.extractor, status, extra, qwen_dir)
         except BaseException as exc:
             status.update(state="failed", error=type(exc).__name__)
             _save(run, status)
             raise
         status.update(state="completed")
         _save(run, status)
-        print(f"Report: {run / 'report'}", flush=True)
+        print(f"Primary report: {run / 'trio-report'}", flush=True)
+        print(f"Whisper report: {run / 'report'}", flush=True)
     return status
 
 
