@@ -288,3 +288,7 @@ checkpoints/
 runs/
 wandb/
 mlruns/
+
+# Local radar images have no verified redistribution grant.
+/frontend/dust2-overview.png
+/frontend/dust2.png

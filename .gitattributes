@@ -1,0 +1,9 @@
+# 保持实验源码与方案的字节摘要在 Windows 和 Linux 上一致。
+*.py text eol=lf
+experiments/*.json text eol=lf
+experiments/*.txt text eol=lf
+experiments/blind.html text eol=lf
+requirements-asr.txt text eol=lf
+data/dictionaries/terms.json text eol=lf
+data/dictionaries/de_dust2/locations.json text eol=lf
+data/dictionaries/de_dust2/review-regions.json text

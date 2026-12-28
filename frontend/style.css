@@ -152,12 +152,15 @@ main {
 }
 .caption-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   color: var(--dim);
   margin-bottom: 7px;
 }
 .caption-heading strong { color: var(--white); }
+.caption-heading strong, .caption-heading button { flex-shrink: 0; }
+#caption-status { overflow-wrap: anywhere; }
 .caption-heading button {
   margin-left: auto;
   min-height: 26px;
@@ -165,6 +168,11 @@ main {
   color: var(--white);
 }
 .caption-heading button[aria-pressed="true"] { color: var(--accent); }
+#next-call[hidden], #listen-pair[hidden] { display: none; }
+#next-call:not([hidden]) ~ button { margin-left: 0; }
+#listen-pair { color: var(--accent); }
+#listen-pair:not([hidden]) + #mute { margin-left: 0; }
+.caption .association { font-size: 12px; color: var(--accent); }
 .caption-list {
   position: relative;
   display: grid;
@@ -185,10 +193,12 @@ main {
   overflow-wrap: anywhere;
 }
 .caption.active { border-color: var(--accent); background: #1b3036; }
+.caption[aria-current="true"] { box-shadow: inset 3px 0 var(--accent); }
 .caption time { color: var(--dim); font-family: var(--mono); }
 .caption .speaker { min-width: 38px; color: var(--accent); }
 .caption .raw { color: #aebdca; }
 .caption .text { color: var(--white); font-weight: 600; }
+.caption .revision { font-size: 12px; color: #f1c889; white-space: nowrap; }
 .audio-state { margin-left: auto; color: #e4b880; font-size: 12px; }
 .verification { color: #e4c18a; font-size: 13px; padding-top: 6px; overflow-wrap: anywhere; }
 .verification:empty { display: none; }
@@ -395,7 +405,17 @@ aside {
   font-family: var(--mono);
   overflow: visible;
 }
-#labels {
+#region-base polygon {
+  fill: #51677e38;
+  stroke: #61788d;
+  stroke-width: 1.6;
+}
+#region-base text {
+  fill: #bcd0df;
+  text-anchor: middle;
+  font: 500 19px "Microsoft YaHei", sans-serif;
+}
+#labels, #areas text {
   font:
     600 23px "Microsoft YaHei",
     sans-serif;
@@ -403,10 +423,57 @@ aside {
   fill: #d4dee8;
   stroke: #101b28;
   stroke-width: 6;
+  stroke-dasharray: none;
   paint-order: stroke;
 }
+#areas .candidate polygon {
+  fill: #efb14c20;
+  stroke: #f1b65a;
+  stroke-dasharray: 3 6;
+}
+#areas .candidate text { fill: #ffd592; }
+#areas .reported polygon {
+  fill: #64efda60;
+  stroke: #e1fffb;
+  stroke-width: 5;
+  stroke-dasharray: none;
+}
+#areas .reported text { fill: white; font-size: 30px; }
+.overview #labels, .overview #areas text {
+  font-size: 19px;
+  stroke-width: 4px;
+  pointer-events: none;
+}
+.overview #areas .reported text { font-size: 22px; }
+.overview #areas polygon { stroke-width: 1.6px; }
+.overview #areas .reported polygon { stroke-width: 3px; }
+.overview #areas .candidate text { font-size: 17px; }
+.overview #areas .suggested polygon {
+  fill: #ffc76852;
+  stroke: #ffdc8c;
+  stroke-width: 4px;
+  stroke-dasharray: 9 4;
+}
+#movement polygon {
+  fill: #ffc76824;
+  stroke: #ffcf77;
+  stroke-width: 4;
+  stroke-dasharray: 10 7;
+}
+#movement g {
+  fill: #ffdc8c;
+  stroke: #322512;
+  stroke-width: 3;
+  filter: drop-shadow(0 2px 3px #06111d);
+}
+#movement line, #movement .turn {
+  fill: none;
+  stroke: #ffdc8c;
+  stroke-width: 7;
+  stroke-dasharray: 13 9;
+}
 #dots {
-  font: bold 24px var(--mono);
+  font: bold 19px var(--mono);
   fill: #08131e;
   stroke: none;
   text-anchor: middle;
