@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "split": "dev",
+  "batches": [
+    "01",
+    "02",
+    "04"
+  ],
+  "base_revision": "fffa416",
+  "status": "Supplementary development analysis after annotation review. Tuned on dev-v5. No test authorization.",
+  "scope": "The frozen trio remains primary alongside the original 22 Whisper and three selection conditions. A later authorized supplement must reuse that one official decode.",
+  "audit_sha256": "8418a2c34db094b7f2467e05a072fbb152755fc7498565e90a40a4bfdc163271",
+  "rescore_sha256": "f13d26c78d9cc974689766081db4fa40de9692580e8e52e0b1d3f0cb15958fdd",
+  "order": [
+    "Qwen3-ASR-1.7B-guard-team",
+    "Qwen3-ASR-0.6B-guard-terms",
+    "Whisper-small-E"
+  ],
+  "comparisons": [
+    "fixed vs frozen isolates the team parser on identical selected captions.",
+    "guarded vs fixed isolates whole-caption reselection. Both use the same team parser.",
+    "no-repeat-repair disables the two repetition-based noise repairs on the guarded captions. This ablation, lower and higher thresholds, the permissive alternative and extra caches are development diagnostics only."
+  ],
+  "selection": {
+    "guarded": 0.5,
+    "permissive": null,
+    "distance-035": 0.35,
+    "distance-040": 0.4,
+    "distance-045": 0.45,
+    "distance-055": 0.55,
+    "distance-060": 0.6
+  },
+  "extra_development_caches": {
+    "Qwen3-ASR-1.7B-guard-terms": "a98d74880e0edbb2b84595d9cc0ba25ce9f0d52f12049250216d46f20c090ef5",
+    "Qwen3-ASR-0.6B-team": "4f8667781a0904f1731b9aa6c278e825140331686b642dfc9005d0d2736cf1ff",
+    "Qwen3-ASR-0.6B-map": "50b11b10c179440c0915c10bb16bd992df2a332054afed921374ab5cc28cf496"
+  },
+  "source_sha256": {
+    "asr4_team.py": "fb3d0537fe0952f8aee54adc950f7a88d848fd66abf8daa85e8ae63a85809307",
+    "asr4_team_controls.py": "f5650fc55a8bcb0917f61a892dc4c8244878cc60820f39da364a549b2c8ba230",
+    "asr4_team_eval.py": "dc7cddd50e1c461f8b5a0425c888aa16458e09c519a28a401a936d896de22cc1",
+    "asr4_team_select.py": "7f2162216f73a60be629ef9db46c368ec06f7142744360bdf1668395b268bd90"
+  }
+}

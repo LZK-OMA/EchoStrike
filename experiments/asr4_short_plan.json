@@ -1,0 +1,298 @@
+{
+  "version": 1,
+  "split": "dev",
+  "batches": [
+    "01",
+    "02",
+    "04"
+  ],
+  "recorded_run": "dev-short-v1",
+  "status": "Exploratory after review of development errors. No change to the official protocol or primary.",
+  "reference": "dev-v5",
+  "baseline": "dev-team-v1/guarded",
+  "prior_summary_sha256": "f641d5899703e351b3927505c94c9fed6e4ad7bd179b60577a3bca23795a852f",
+  "policy": "Select one whole corrected caption. Preserve exact and unknown counts. Score every recipe with the team parser and again on identical captions with the short grammar.",
+  "slices": "Use original duration below 1000 ms. Project B1 and B2 across all accepted clips. Report alerts and lexical mentions separately.",
+  "source_sha256": {
+    "asr4_short_decode.py": "727665502d6c622b9af2cb2d884a4a18a6b51d2d48aaba3cd4b988b3953a5ae4",
+    "asr4_short_whisper.py": "ba0066aee82eedfdfb57870d2d19c3a53d0f4d5eb3af761457c4f3327c5234ff",
+    "asr4_short_repeat.py": "49d3087b1f2d076ff72b97725cb4d75eb6d70acecc1dc660d21f9a28a38f8276",
+    "asr4_short_cache.py": "efb42becbf19b804d33c6cec9d19d4c24b5eb274edf076d246ca3e3de99b2671",
+    "asr4_short_select.py": "fad859232478e7703c72d2f42dc9135bcb5da1ac8afdba8ff6c6bfed6d31dd32",
+    "asr4_short_parse.py": "89a1a480d6788d923891064b210d612d4a8a5c0b4110faf28e23d3d0ea373225",
+    "asr4_short_metrics.py": "a59818025b95f283842a7fe6d4cebe891c6178907a77dec5eda934964b773c16",
+    "asr4_short_eval.py": "184b79f59c55c8ffdeb09db510e1f5be7396613544c37a71bca2ceef9a6effb6"
+  },
+  "cache_sha256": {
+    "q17-terms": "a98d74880e0edbb2b84595d9cc0ba25ce9f0d52f12049250216d46f20c090ef5",
+    "q06-map": "50b11b10c179440c0915c10bb16bd992df2a332054afed921374ab5cc28cf496",
+    "turbo": "6ab3a3466708691ba7012faa0503cafb3b4d4b361dbf68bb1e0e738c6700b26f",
+    "q06-compact": "0ce671306dec700119e1cdad5bd9fbda08caa687f80f681b5be34cafbf527dea",
+    "q06-pad": "e3ee97363e0d7417a05a636fb9b300e0929cedafff5add27e55ad408eb6f9a03",
+    "q06-slow": "9df85e30726a068f4ba2ef3cf2b16aa3e14a69bf4a1d6171a46bfda73d7e92d0",
+    "q06-spoken": "9998f06264632e669dcc26f1f9ec5b04d5e141b454472fb0d5b8e98affc6387d",
+    "q17-compact": "8100436de65ee82a1bfff712aca8e8d47e5ca89bd5bd5cb4ff5fefc67a390fde",
+    "q17-terms-pad": "31399e7c9d99cf1bbd7d798e37b39bd1ef0f79390b719ce4a5ff828c6358904f",
+    "turbo-map": "6bfca2e41570cfd2ac393acbfdc43a020240a230f5ab03fe2ae6b0f1e4bd5393",
+    "turbo-floor": "a9c6223e9ea6abcb919987d6b7eee5694d41e90f475c62330b8f7fc8fceabb30",
+    "small-map": "8e9bff395efba8449275ba6dac4499d75a77ad87d6e60fa015226536659dcb85",
+    "small-floor": "e65ded385330802a8de448f8df583c999a19ae78100e3df48e34112c4ec1020a",
+    "q06-contrast": "9b8de33f6c9beddf1ed9fe5af759832008280cd0c4a66db95a336386646bd8b3",
+    "q06-digits": "24b0235167026d05de53e0a9762199b4099f144f97ffd3a5a67e9efc102a1a68",
+    "q06-repeat": "80003d268028a46d359570b7420e6e11fa160306cf5d203573f9daebfc71b913"
+  },
+  "recipes": {
+    "cached": {
+      "sources": [
+        "q17-terms",
+        "q06-map",
+        "turbo"
+      ],
+      "reparse": true
+    },
+    "budget": {
+      "sources": [
+        "q17-terms",
+        "q06-map",
+        "turbo",
+        "q06-compact",
+        "q06-slow",
+        "q06-spoken"
+      ],
+      "reparse": true
+    },
+    "qwen": {
+      "sources": [
+        "q17-terms",
+        "q06-map",
+        "turbo",
+        "q06-compact",
+        "q06-pad",
+        "q06-slow",
+        "q06-spoken",
+        "q17-compact",
+        "q17-terms-pad"
+      ],
+      "reparse": true
+    },
+    "plus-map": {
+      "sources": [
+        "q17-terms",
+        "q06-map",
+        "turbo",
+        "q06-compact",
+        "q06-pad",
+        "q06-slow",
+        "q06-spoken",
+        "q17-compact",
+        "q17-terms-pad",
+        "turbo-map"
+      ],
+      "reparse": true
+    },
+    "lean": {
+      "sources": [
+        "q17-terms",
+        "q06-map",
+        "turbo",
+        "q06-compact",
+        "q06-slow",
+        "q06-spoken",
+        "q17-compact",
+        "turbo-map",
+        "turbo-floor",
+        "small-floor"
+      ],
+      "reparse": true,
+      "recurring_only": [
+        "turbo-floor",
+        "small-floor"
+      ]
+    },
+    "new-only": {
+      "sources": [
+        "q06-compact",
+        "q06-pad",
+        "q06-slow",
+        "q06-spoken",
+        "q17-compact",
+        "q17-terms-pad",
+        "turbo-map",
+        "turbo-floor",
+        "small-map",
+        "small-floor",
+        "q06-contrast",
+        "q06-digits",
+        "q06-repeat"
+      ],
+      "reparse": true,
+      "recurring_only": [
+        "turbo-floor",
+        "small-floor"
+      ]
+    },
+    "open-pool": {
+      "sources": [
+        "q17-terms",
+        "q06-map",
+        "turbo",
+        "q06-compact",
+        "q06-pad",
+        "q06-slow",
+        "q06-spoken",
+        "q17-compact",
+        "q17-terms-pad",
+        "turbo-map",
+        "turbo-floor",
+        "small-map",
+        "small-floor",
+        "q06-contrast",
+        "q06-digits",
+        "q06-repeat"
+      ],
+      "reparse": true
+    },
+    "full-pool": {
+      "sources": [
+        "q17-terms",
+        "q06-map",
+        "turbo",
+        "q06-compact",
+        "q06-pad",
+        "q06-slow",
+        "q06-spoken",
+        "q17-compact",
+        "q17-terms-pad",
+        "turbo-map",
+        "turbo-floor",
+        "small-map",
+        "small-floor",
+        "q06-contrast",
+        "q06-digits",
+        "q06-repeat"
+      ],
+      "reparse": true,
+      "recurring_only": [
+        "turbo-floor",
+        "small-floor"
+      ]
+    },
+    "floor-only": {
+      "sources": [
+        "q17-terms",
+        "q06-map",
+        "turbo",
+        "q06-compact",
+        "q06-pad",
+        "q06-slow",
+        "q06-spoken",
+        "q17-compact",
+        "q17-terms-pad",
+        "turbo-map",
+        "turbo-floor",
+        "small-floor"
+      ],
+      "reparse": true,
+      "recurring_only": [
+        "turbo-floor",
+        "small-floor"
+      ],
+      "options": {
+        "short": false
+      }
+    },
+    "short-only": {
+      "sources": [
+        "q17-terms",
+        "q06-map",
+        "turbo",
+        "q06-compact",
+        "q06-pad",
+        "q06-slow",
+        "q06-spoken",
+        "q17-compact",
+        "q17-terms-pad",
+        "turbo-map",
+        "turbo-floor",
+        "small-floor"
+      ],
+      "reparse": true,
+      "recurring_only": [
+        "turbo-floor",
+        "small-floor"
+      ],
+      "options": {
+        "floors": false
+      }
+    },
+    "strict-agreement": {
+      "sources": [
+        "q17-terms",
+        "q06-map",
+        "turbo",
+        "q06-compact",
+        "q06-pad",
+        "q06-slow",
+        "q06-spoken",
+        "q17-compact",
+        "q17-terms-pad",
+        "turbo-map",
+        "turbo-floor",
+        "small-floor"
+      ],
+      "reparse": true,
+      "recurring_only": [
+        "turbo-floor",
+        "small-floor"
+      ],
+      "options": {
+        "agreement_limit": 0.35
+      }
+    },
+    "no-spelling": {
+      "sources": [
+        "q17-terms",
+        "q06-map",
+        "turbo",
+        "q06-compact",
+        "q06-pad",
+        "q06-slow",
+        "q06-spoken",
+        "q17-compact",
+        "q17-terms-pad",
+        "turbo-map",
+        "turbo-floor",
+        "small-floor"
+      ],
+      "reparse": true,
+      "recurring_only": [
+        "turbo-floor",
+        "small-floor"
+      ],
+      "options": {
+        "spelling": false
+      }
+    },
+    "focused": {
+      "sources": [
+        "q17-terms",
+        "q06-map",
+        "turbo",
+        "q06-compact",
+        "q06-pad",
+        "q06-slow",
+        "q06-spoken",
+        "q17-compact",
+        "q17-terms-pad",
+        "turbo-map",
+        "turbo-floor",
+        "small-floor"
+      ],
+      "reparse": true,
+      "recurring_only": [
+        "turbo-floor",
+        "small-floor"
+      ]
+    }
+  }
+}
