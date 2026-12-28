@@ -1,0 +1,128 @@
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+:root {
+  font: 15.4px/1.75 Arial, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  color: #243d4d;
+  background: #e4edf0;
+  font-variant-numeric: tabular-nums;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+body { margin: 0; }
+section {
+  position: relative;
+  width: 210mm;
+  height: 296.8mm;
+  background: white;
+  margin: 24px auto;
+  padding: 13mm 16mm 0;
+  box-shadow: 0 8px 28px #143f5321;
+  break-after: page;
+}
+section:last-child { break-after: auto; }
+header, footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #526a78;
+}
+header { border-bottom: 1.5px solid #bcced5; padding-bottom: 10px; }
+header b { font-size: 16px; color: #16394c; }
+header strong { letter-spacing: 1.5px; color: #076c65; }
+header i {
+  display: inline-block;
+  width: 4px; height: 13px;
+  background: #0d8e85;
+  margin: 0 13px 0 5px;
+  vertical-align: -1px;
+  box-shadow: -5px 3px #4cb7ab, 5px -3px #4cb7ab;
+}
+footer {
+  position: absolute;
+  bottom: 10mm;
+  left: 16mm; right: 16mm;
+  padding-top: 10px;
+  border-top: 1px solid #ccdbdf;
+  font-size: 11.8px;
+}
+footer b { color: #164459; }
+article { display: flow-root; padding-top: 20px; line-break: strict; }
+h1, h2, h3, strong { color: #15394e; }
+h1, h2, h3 { margin: 0; }
+h1 { font-size: 50px; letter-spacing: -2px; line-height: 1.1; }
+h2 { font-size: 26px; line-height: 1.42; margin-bottom: 17px; }
+h3 { font-size: 18px; line-height: 1.48; margin: 21px 0 7px; color: #066d66; }
+h2 + h3 { margin-top: 0; }
+p { margin: 0 0 13px; }
+article > :last-child { margin-bottom: 0; }
+p:has(> img) { margin: 16px 0 8px; line-height: 0; }
+img { display: block; width: 100%; height: auto; }
+em { font-style: normal; }
+p:has(> em:only-child) { font-size: 13px; line-height: 1.65; color: #4c6271; }
+blockquote {
+  background: #ebf6f3;
+  border-left: 4px solid #08786d;
+  padding: 12px 16px;
+  margin: 16px 0;
+}
+blockquote p { margin: 0; }
+blockquote strong { color: #055f58; }
+a { color: #065e77; text-underline-offset: 2.5px; text-decoration-color: #77b2bd; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.7px;
+  line-height: 1.48;
+  margin: 13px 0 10px;
+}
+th { background: #163a50; color: #fff; text-align: left; white-space: nowrap; }
+th, td { padding: 7px 9px; }
+tbody tr:nth-child(even) { background: #f0f5f7; }
+td { border-bottom: 1px solid #d7e3e8; }
+td:first-child { color: #15394e; }
+td:not(:first-child)[style] { white-space: nowrap; }
+ul, ol { margin: 0 0 12px; padding-left: 1.45em; }
+li { padding-left: 2px; margin: 6px 0; }
+li::marker { color: #08716a; font-weight: bold; }
+code { font-family: Consolas, "Microsoft YaHei", monospace; font-size: .91em; }
+pre { background: #edf3f5; color: #0d405a; padding: 12px 16px; line-height: 1.55; }
+.p1 h2 { color: #0a716a; font-size: 26px; margin: 6px 0 10px; }
+.p1 h2 + p { font-size: 13px; color: #506778; }
+.p1 article { padding-top: 22px; font-size: 15px; }
+.p1 h3 { margin: 14px 0 6px; }
+.p1 img { max-height: 217px; }
+.p1 blockquote { margin: 12px 0; }
+.p2 article, .p3 article, .p10 article { font-size: 15.8px; }
+.p3 h3 { margin-top: 19px; }
+.p3 li { margin-bottom: 12px; }
+.p4 img { border-radius: 6px; width: 92%; margin: 0 auto; }
+.p4 td { padding: 6px 8px; }
+.p4 article { font-size: 15px; line-height: 1.68; }
+.p5 article { font-size: 15px; line-height: 1.58; }
+.p5 h3, .p9 h3 { margin-top: 15px; }
+.p5 blockquote { margin: 12px 0; padding-block: 9px; }
+.p6 article, .p7 article, .p8 article, .p11 article { font-size: 14.9px; line-height: 1.68; }
+.p6 table, .p8 table { font-size: 13.1px; }
+.p6 th, .p6 td, .p8 th, .p8 td { padding: 6px 7px; }
+.p6 tr:nth-child(5), .p7 tbody tr:last-child { background: #e0f3ed; }
+.p7 th, .p7 td { padding: 6px 8px; }
+.p8 tbody tr:last-child { background: #fff2e9; }
+.p8 table:nth-of-type(2) td:first-child { min-width: 48px; }
+.p9 article { line-height: 1.65; }
+.p10 article { font-size: 15.5px; line-height: 1.7; }
+.p8 article { line-height: 1.74; }
+.p11 td { padding: 7px; }
+@media print {
+  :root { background: white; }
+  section { margin: 0; box-shadow: none; }
+}
+@media screen and (max-width: 800px) {
+  section { width: 100%; height: auto; padding: 22px 4vw; margin: 0 0 10px; }
+  footer { position: static; margin-top: 25px; }
+  article { overflow: auto; }
+  table, pre { display: block; max-width: 100%; overflow-x: auto; }
+  h1 { font-size: 40px; }
+  h2, .p1 h2 { font-size: 22px; }
+  footer span { max-width: 75%; }
+}
