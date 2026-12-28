@@ -412,8 +412,9 @@ aside {
 }
 #region-base text {
   fill: #bcd0df;
+  stroke: none;
   text-anchor: middle;
-  font: 500 19px "Microsoft YaHei", sans-serif;
+  font: 500 21px "Microsoft YaHei", sans-serif;
 }
 #labels, #areas text {
   font:

@@ -47,6 +47,7 @@ async function checkFresh(page, seek, silent, run, match, rows, frames) {
       assert.deepEqual(overview, [null, 0, 0]);
       assert.equal(await page.locator("#region-base polygon").count(), match.regions.length);
       assert.match(await page.locator("#region-base text").textContent(), /区域示意/);
+      assert.equal(await page.locator("#region-base text").evaluate(t => getComputedStyle(t).stroke), "none");
     } else {
       assert.deepEqual(overview, ["/dust2-overview.png", 1024, 1024]);
     }
