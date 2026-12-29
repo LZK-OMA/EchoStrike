@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 350" width="980" height="350" role="img" aria-labelledby="title desc">
+  <title id="title">各场报点整段正确率及 95% Wilson 区间</title>
+  <desc id="desc">竖虚线为目标 85%。第一场 126/138，91.30%，区间 85.42% 至 94.96%。第二场 58/59，98.31%，区间 91.00% 至 99.70%。第三场 78/82，95.12%，区间 88.12% 至 98.09%。三场合计 262/279，93.91%，区间 90.46% 至 96.16%。05 原验证 31/50，62.00%，区间 48.15% 至 74.14%。</desc>
+  <style>
+    text { font-family: Arial, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; font-size: 21px; fill: #17384d; font-variant-numeric: tabular-nums; }
+    .axis { font-size: 18px; fill: #496473; }
+    .label { font-weight: 700; }
+    .total { font-weight: 700; fill: #065c54; }
+    .held { font-weight: 700; fill: #154d80; }
+    .goal { font-size: 17px; fill: #91410b; font-weight: 700; }
+    .interval { font-size: 18px; fill: #3f5e6e; }
+  </style>
+  <rect width="980" height="350" rx="14" fill="#f4f8fa"/>
+  <rect x="10" y="210" width="960" height="44" rx="8" fill="#def2ec"/>
+  <path d="M20,269 H960" stroke="#afc4cf" stroke-width="1.5"/>
+  <rect x="10" y="285" width="960" height="52" rx="8" fill="#e2effa"/>
+  <text x="22" y="41" text-anchor="start" class="label">数据范围</text>
+  <text x="734" y="41" text-anchor="middle" class="label">正确率</text>
+  <text x="889" y="41" text-anchor="middle" class="label">95% 区间</text>
+  <path d="M175,61 V250 M175,287 V333" stroke="#cadce3" stroke-width="1.4"/>
+  <text x="175" y="40" text-anchor="middle" class="axis">40%</text>
+  <path d="M254.8,61 V250 M254.8,287 V333" stroke="#cadce3" stroke-width="1.4"/>
+  <text x="254.8" y="40" text-anchor="middle" class="axis">50%</text>
+  <path d="M334.7,61 V250 M334.7,287 V333" stroke="#cadce3" stroke-width="1.4"/>
+  <text x="334.7" y="40" text-anchor="middle" class="axis">60%</text>
+  <path d="M414.5,61 V250 M414.5,287 V333" stroke="#cadce3" stroke-width="1.4"/>
+  <text x="414.5" y="40" text-anchor="middle" class="axis">70%</text>
+  <path d="M494.3,61 V250 M494.3,287 V333" stroke="#cadce3" stroke-width="1.4"/>
+  <text x="494.3" y="40" text-anchor="middle" class="axis">80%</text>
+  <path d="M574.2,61 V250 M574.2,287 V333" stroke="#cadce3" stroke-width="1.4"/>
+  <text x="574.2" y="40" text-anchor="middle" class="axis">90%</text>
+  <path d="M654,61 V250 M654,287 V333" stroke="#cadce3" stroke-width="1.4"/>
+  <text x="654" y="40" text-anchor="middle" class="axis">100%</text>
+  <path d="M534.3,60 V250 M534.3,287 V333" stroke="#b45414" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <text x="534.3" y="18" text-anchor="middle" class="goal">目标 85%</text>
+  <text x="22" y="101" text-anchor="start" class="label">第一场</text>
+  <text x="734" y="101" text-anchor="middle" class="label">91.30%</text>
+  <text x="889" y="100" text-anchor="middle" class="interval">85.4 – 95.0%</text>
+  <path d="M537.6,94 H613.7 M537.6,87 v14 M613.7,87 v14" fill="none" stroke="#087569" stroke-width="3"/>
+  <circle cx="584.6" cy="94" r="8" fill="#087569" stroke="white" stroke-width="2"/>
+  <text x="22" y="147" text-anchor="start" class="label">第二场</text>
+  <text x="734" y="147" text-anchor="middle" class="label">98.31%</text>
+  <text x="889" y="146" text-anchor="middle" class="interval">91.0 – 99.7%</text>
+  <path d="M582.2,140 H651.6 M582.2,133 v14 M651.6,133 v14" fill="none" stroke="#087569" stroke-width="3"/>
+  <circle cx="640.5" cy="140" r="8" fill="#087569" stroke="white" stroke-width="2"/>
+  <text x="22" y="193" text-anchor="start" class="label">第三场</text>
+  <text x="734" y="193" text-anchor="middle" class="label">95.12%</text>
+  <text x="889" y="192" text-anchor="middle" class="interval">88.1 – 98.1%</text>
+  <path d="M559.1,186 H638.7 M559.1,179 v14 M638.7,179 v14" fill="none" stroke="#087569" stroke-width="3"/>
+  <circle cx="615.1" cy="186" r="8" fill="#087569" stroke="white" stroke-width="2"/>
+  <text x="22" y="239" text-anchor="start" class="total">三场合计</text>
+  <text x="734" y="239" text-anchor="middle" class="total">93.91%</text>
+  <text x="889" y="238" text-anchor="middle" class="interval">90.5 – 96.2%</text>
+  <path d="M577.8,232 H623.4 M577.8,225 v14 M623.4,225 v14" fill="none" stroke="#087569" stroke-width="3"/>
+  <circle cx="605.4" cy="232" r="8" fill="#087569" stroke="white" stroke-width="2"/>
+  <text x="22" y="318" text-anchor="start" class="held">05 原验证</text>
+  <text x="734" y="318" text-anchor="middle" class="held">62.00%</text>
+  <text x="889" y="317" text-anchor="middle" class="interval">48.2 – 74.1%</text>
+  <path d="M240.1,311 H447.5 M240.1,304 v14 M447.5,304 v14" fill="none" stroke="#1e6095" stroke-width="3"/>
+  <circle cx="350.6" cy="311" r="8" fill="#1e6095" stroke="white" stroke-width="2"/>
+</svg>

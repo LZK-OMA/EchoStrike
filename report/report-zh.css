@@ -102,7 +102,7 @@ pre { background: #edf3f5; color: #0d405a; padding: 12px 16px; line-height: 1.55
 .p5 article { font-size: 15px; line-height: 1.58; }
 .p5 h3, .p9 h3 { margin-top: 15px; }
 .p5 blockquote { margin: 12px 0; padding-block: 9px; }
-.p6 article, .p7 article, .p8 article, .p11 article { font-size: 14.9px; line-height: 1.68; }
+.p6 article, .p7 article, .p8 article, .p10 article, section:last-of-type article { font-size: 14.9px; line-height: 1.68; }
 .p6 table, .p8 table { font-size: 13.1px; }
 .p6 th, .p6 td, .p8 th, .p8 td { padding: 6px 7px; }
 .p6 tr:nth-child(5), .p7 tbody tr:last-child { background: #e0f3ed; }
@@ -110,9 +110,33 @@ pre { background: #edf3f5; color: #0d405a; padding: 12px 16px; line-height: 1.55
 .p8 tbody tr:last-child { background: #fff2e9; }
 .p8 table:nth-of-type(2) td:first-child { min-width: 48px; }
 .p9 article { line-height: 1.65; }
-.p10 article { font-size: 15.5px; line-height: 1.7; }
+section:nth-last-of-type(2) article { font-size: 15.5px; line-height: 1.7; }
 .p8 article { line-height: 1.74; }
-.p11 td { padding: 7px; }
+.p10 td, section:last-of-type td { padding: 7px; }
+.p11 article, .p12 article, .p13 article { font-size: 14.9px; line-height: 1.68; }
+.p11 table, .p12 table, .p13 table { font-size: 13.2px; }
+.p11 th, .p11 td, .p12 th, .p12 td, .p13 th, .p13 td { padding: 6px; }
+.p11 tbody tr:last-child, .p12 table:nth-of-type(2) tbody tr:first-child { background: #e0f3ed; }
+.p11 h3, .p12 h3, .p13 h3 { margin-top: 14px; }
+.p13 blockquote { padding: 9px 14px; margin: 10px 0; }
+.p14 article { font-size: 14.9px; line-height: 1.66; }
+.p14 h3 { margin-top: 14px; }
+.p14 table { font-size: 13px; }
+.p14 th, .p14 td { padding: 6px 5px; }
+.p14 table:first-of-type tbody tr:nth-last-child(2) { background: #e8f1fa; }
+.p14 table:first-of-type tbody tr:last-child { background: #e0f3ed; }
+.p14 blockquote { padding: 10px 14px; margin: 12px 0; }
+.p15 article, .p16 article, .p17 article, .p18 article {
+  font-size: 14.9px;
+  line-height: 1.66;
+}
+.p15 h3, .p16 h3, .p17 h3, .p18 h3 { margin-top: 14px; }
+.p15 table, .p16 table, .p17 table, .p18 table { font-size: 13.2px; }
+.p15 td, .p16 td, .p17 td, .p18 td,
+.p15 th, .p16 th, .p17 th, .p18 th { padding: 6px 8px; }
+.p16 img { max-height: 245px; }
+.p16 tbody tr:last-child, .p18 tbody tr:first-child { background: #e0f3ed; }
+.p17 blockquote, .p18 blockquote { padding: 10px 14px; margin: 12px 0; }
 @media print {
   :root { background: white; }
   section { margin: 0; box-shadow: none; }

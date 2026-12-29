@@ -53,10 +53,10 @@ def _segments(rows, folder):
         path.unlink()  # Only the temporary unsplit file created by cut_round.
 
 
-def _infer(rows, waves, whisper_dir):
+def _infer(rows, waves, whisper_dir, domain_profile=None):
     from .models import LocalModels
     from .recognize import recognize
-    models = LocalModels(whisper_dir)
+    models = LocalModels(whisper_dir, domain_profile=domain_profile)
     predictions, requests = recognize(rows, waves, models)
     return predictions, requests, models.retries
 
@@ -68,7 +68,12 @@ def _demo_sync(demo, match, viewer, anchors):
         blank = [dict(audio_ms=None, replay_ms=None) for _ in range(4)]
         _write(viewer / "sync-template.json", dict(identity, anchors=blank))
         return
-    payload = read_json(anchors)
+    match["sync"] = validated_sync(match, identity["demo_sha256"], read_json(anchors))
+
+
+def validated_sync(match, demo_sha256, payload):
+    """Validate the same four measurements for a fresh DEMO or a hashed voice manifest."""
+    identity = {"match": match["match"], "demo_sha256": demo_sha256}
     if not isinstance(payload, dict) or any(payload.get(k) != v for k, v in identity.items()):
         raise ValueError("Calibration belongs to a different match or DEMO")
     points = payload.get("anchors")
@@ -89,11 +94,40 @@ def _demo_sync(demo, match, viewer, anchors):
         raise ValueError(f"Calibration failed, residuals in ms: {sync['errors_ms']}")
     if payload.get("method") == "demo-opus-v1":
         sync["method"] = "demo-opus-v1"
-    match["sync"] = sync
+    return sync
+
+
+def attach_prediction(clip, pred):
+    """Carry the same recognition fields into offline scoring and live playback."""
+    if (any(pred.get(k) != clip[k] for k in ("match", "id", "sha256", "duration_ms"))
+            or any(k in pred and pred[k] != clip.get(k)
+                   for k in ("speaker", "round", "source", "start_ms", "onset_ms", "end_ms"))):
+        raise ValueError("Wrong prediction identity")
+    out = dict(clip)
+    out.update({k: pred[k] for k in ("text", "calls", "selected", "raw_status", "raw_text")})
+    if "refinement" in pred:
+        out.update({k: pred[k] for k in ("refinement", "before_text", "before_calls")})
+    for key in ("reason", "hint_location", "floor_candidate", "movement", "damage_hint", "enemy_down",
+                "acoustic", "side_reports", "sound_warning", "sound_locations", "comparison",
+                "prefix_candidates", "fused_candidate",
+                "domain", "previous_refinement", "weapon_candidate", "repeat_evidence", "segment_evidence",
+                "phonetic_support"):
+        if key in pred:
+            out[key] = pred[key]
+    return out
+
+
+def link_round(clips, teams):
+    """Use the same timeline context for the live export and offline evaluation."""
+    from .team_phrases import resolve_phrase
+    from .turn_terms import resolve_turn
+
+    clips = link_radio(link_boosts(clips, teams), teams)
+    return [resolve_phrase(resolve_turn(row)) for row in link_counts(link_cover_hints(clips))]
 
 
 def build(source, output, team, number, *, extractor=None, tracks=None, match_id="m01",
-          whisper_dir=None, anchors=None):
+          whisper_dir=None, anchors=None, domain_profile=None):
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"Output already exists: {output}")
     if number < 1 or team not in ("alpha", "bravo", "both"):
@@ -137,23 +171,11 @@ def build(source, output, team, number, *, extractor=None, tracks=None, match_id
         clips = [clip for clip, _ in pieces]
         print("Fresh clips", len(clips), flush=True)
         ready = perf_counter()
-        predictions, requests, retries = (_infer(clips, [w for _, w in pieces], whisper_dir)
+        predictions, requests, retries = (_infer(clips, [w for _, w in pieces], whisper_dir, domain_profile)
                                            if clips else ([], {}, {}))
         decoded = perf_counter()
-        for clip, pred in zip(clips, predictions, strict=True):
-            if any(pred[k] != clip[k] for k in ("match", "id", "sha256", "duration_ms")):
-                raise ValueError("Wrong prediction identity")
-            clip.update({k: pred[k] for k in ("text", "calls", "selected", "raw_status", "raw_text")})
-            if "reason" in pred:
-                clip["reason"] = pred["reason"]
-            if "refinement" in pred:
-                clip.update({k: pred[k] for k in ("refinement", "before_text", "before_calls")})
-            for optional in ("hint_location", "floor_candidate", "movement", "damage_hint", "enemy_down",
-                             "acoustic"):
-                if optional in pred:
-                    clip[optional] = pred[optional]
-        clips = link_radio(link_boosts(clips, match["teams"]), match["teams"])
-        clips = link_counts(link_cover_hints(clips))
+        clips = [attach_prediction(c, p) for c, p in zip(clips, predictions, strict=True)]
+        clips = link_round(clips, match["teams"])
         # Expose only counts for the selected team(s), even for an empty round.
         match["rounds"][0]["track_status"] = dict(Counter(r["status"] for r in reports))
         _write(viewer / "match.json", match)
@@ -175,6 +197,8 @@ def build(source, output, team, number, *, extractor=None, tracks=None, match_id
                       empty=sum(not r["text"].strip() for r in clips), requests=requests, retries=retries,
                       audio_s=sum(r["duration_ms"] for r in clips) / 1000,
                       extract_s=ready - start, recognition_s=decoded - ready, total_s=perf_counter() - start)
+        if domain_profile is not None:
+            report.update(recipe="fast-both-domain", profile_sha256=sha256(Path(domain_profile) / "profile.json"))
         _write(viewer / "run.json", report)
         viewer.rename(output)
     return report

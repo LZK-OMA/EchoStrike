@@ -18,6 +18,7 @@ from .short_reports import finish_short
 from .compact_calls import finish_compact
 from .rapid_calls import finish_rapid
 from .acoustic import finish_acoustic
+from .phonetic_calls import finish_dialogue
 
 
 def _speed(wave, n, cpu, prior):
@@ -169,4 +170,9 @@ def recognize(rows, waves, models):
     short = finish_short(radio, free_decodes, models, waves, requests)
     compact = finish_compact(short, free_decodes, models, waves, requests, classifier)
     rapid = finish_rapid(compact, free_decodes, models, waves, requests, classifier)
-    return finish_acoustic(rapid, free_decodes, rows, models, waves, requests), requests
+    final = finish_acoustic(rapid, free_decodes, rows, models, waves, requests)
+    result = finish_dialogue(final, free_decodes, models, waves, requests)
+    if getattr(models, "domain_paths", None):
+        from .domain_profile import finish_domain
+        result = finish_domain(result, free_decodes, models, waves, requests)
+    return result, requests

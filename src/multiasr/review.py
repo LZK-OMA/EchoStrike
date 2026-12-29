@@ -13,7 +13,10 @@ from src.replay import Replay
 from src.replay.__main__ import ASSETS, handler
 from src.replay.verification import CallVerifier
 from .radio_cues import door_call
+from .side_calls import UNMAPPED, bind_reports
+from .relative_places import bind_places
 from .smoke import sighting, nearest
+from .team_phrases import _ALIAS as _L_ALIASES
 
 OVERVIEW = ROOT / "frontend" / "dust2-overview.png"
 
@@ -82,6 +85,10 @@ class ReviewRegions(Regions):
             base.definitions[key].update(polygon=spec["xy"], z_min=low, z_max=high)
             if "display" in spec:
                 base.definitions[key]["name"] = spec["display"]
+        for key, name in UNMAPPED.items():
+            if key in base.definitions:
+                raise ValueError("Unmapped landmark shadows a review region")
+            base.definitions[key] = dict(id=key, name=name, aliases=[name], polygon=[])
         regions = cls(dict(map=data["map"], locations=list(base.definitions.values())))
         regions.extra = extra
         regions.parent = {key: spec["parent"] for key, spec in extra.items()
@@ -125,6 +132,15 @@ class ReviewRegions(Regions):
         if "prefix" not in spec:
             return None
         compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)).upper()
+        if key == "l_corner":
+            compact = _L_ALIASES.sub("L位", compact)
+        elif key == "barrels":
+            # 只有“油箱”这个别称默认指 B 包点。保留单说“油桶”时的歧义，
+            # 也不覆盖明确说出的中路位置或同一句中的多个位置。
+            if re.fullmatch(r"[呃嗯啊哦,、]*邮箱[。.!]*", compact):
+                compact = "B包点油桶"
+            else:
+                compact = re.sub(r"^[呃嗯啊哦,、]*油箱", "B包点油桶", compact).replace("油箱", "油桶")
         aliases = {a.replace(" ", "").upper() for a in self.definitions[key]["aliases"]}
         pattern = "|".join(map(re.escape, sorted(aliases, key=len, reverse=True)))
         hits = list(re.finditer(pattern, compact))
@@ -149,6 +165,27 @@ class RegionCounter(CallVerifier):
     def __init__(self, match, regions, frames_by_round, scope=None):
         super().__init__(match, regions, frames_by_round)
         self.scope = scope
+
+    @staticmethod
+    def _complete_window(frames, start, end, sample_ms):
+        window, complete = CallVerifier._complete_window(frames, start, end, sample_ms)
+        if complete or sample_ms != 125 or len(window) < 2:
+            return window, complete
+        if window[0]["time"] - start > sample_ms or end - window[-1]["time"] > sample_ms:
+            return window, False
+
+        # 64 tick/s 时，8 tick 恰好是 125 ms。两个半毫秒分别向下和向上
+        # 取整会得到 126 ms。只接受原始 tick 能证明的这一个舍入差。
+        for left, right in zip(window, window[1:]):
+            gap = right["time"] - left["time"]
+            if gap <= sample_ms:
+                continue
+            a, b = left.get("tick"), right.get("tick")
+            if (gap != 126 or type(a) is not int or type(b) is not int or b - a != 8
+                    or a * 125 - left["time"] * 8 != 4
+                    or b * 125 - right["time"] * 8 != -4):
+                return window, False
+        return window, True
 
     def _count(self, frame, enemy_ids, location):
         areas = self.scope if self.scope is not None else (location,)
@@ -226,6 +263,21 @@ class ReviewVerifier(RegionCounter):
 
     def bind_home(self, row):
         # Bind relative information only after speech recognition is final.
+        bound = bind_places(self, self._bind_context(row), project)
+        return row if bound == row else bound
+
+    def _bind_context(self, row):
+        if row.get("side_reports"):
+            return bind_reports(self, row)
+        # 旧复盘结果可能已经绑定过一次。重新校时或换边后只重算依赖现场的项。
+        derived = {"relative-door": "door_basis", "flash-side": "flash_side",
+                   "home-report": "home_side"}.get(row.get("refinement"))
+        if derived and derived in row:
+            row = dict(row, calls=[])
+            row.pop(derived)
+        if "smoke_hint" in row:
+            row = dict(row)
+            row.pop("smoke_hint")
         if row.get("refinement") == "relative-door" and not row["calls"]:
             call = door_call(row["text"])
             if call and call["location"] is None:
@@ -291,6 +343,19 @@ class ReviewVerifier(RegionCounter):
 
     def verify_call(self, row, call):
         key = call.get("location")
+        if row.get("refinement") == "domain-segments":
+            # 同一句其他部分的方位或阵营词不能改变局部听到的地点。
+            # 只用局部文本决定范围，核对时钟仍为原始开口时刻。
+            for piece in row.get("segment_evidence", ()):
+                if key in piece["locations"]:
+                    row = dict(row, text=piece["text"])
+                    break
+            else:
+                row = dict(row, refinement=row.get("previous_refinement"))
+        if key == "ac_unit":
+            # 听写沿用原词，地图按队内约定核对 A 小，避免每次复算都增加一条报点。
+            check = super().verify_call(row, dict(call, location="short_a"))
+            return dict(check, location=key, mapped_location="short_a", qualified_name="空调（A 小）")
         if key == "mid" and ("中路" in re.sub(r"\s+", "", row.get("text") or "")
                              or row.get("refinement") in ("mid-count", "mid-short", "mid-weapons")):
             return self._mid_call(row, call)
@@ -309,7 +374,8 @@ class ReviewVerifier(RegionCounter):
             result["door_basis"] = row["door_basis"]
             for field in ("position_match", "minimum_match", "count_match"):
                 result[field] = None
-        if row.get("refinement") == "flash-side" and row.get("flash_side") == "CT":
+        bound = row.get("resolved_reports", {}).get(key)
+        if (row.get("refinement") == "flash-side" and row.get("flash_side") == "CT") or bound == "flash":
             # The throw can originate outside the named lane. Show its counts for context only.
             result["flash_warning"] = True
             for field in ("position_match", "minimum_match", "count_match"):
@@ -319,16 +385,19 @@ class ReviewVerifier(RegionCounter):
             return result
         if result["reason"] == "location_uncalibrated":
             result["detail"] = self.regions.extra.get(key, {}).get("candidate")
+            if key in UNMAPPED:
+                result.update(qualified_name=UNMAPPED[key], detail="无独立核对边界")
             if key == "barrels":
                 hint = self._speaker_hint(row)
                 if hint:
                     result["speaker_hint"] = hint
         # A shorthand site warning can refer to an approach. Do not turn a
         # polygon mismatch into an assertion about what a player meant.
-        if key in ("site_a", "site_b"):
+        if key in ("site_a", "site_b") or bound == "site":
             compact = re.sub(r"[\s，。,.!?！？、]+", "", row.get("text") or "").upper()
-            if (row.get("refinement") in ("remaining-sniper", "split-sites", "site-number", "enemy-down")
-                    or row.get("refinement") == "repeat-split"
+            if (bound == "site" or row.get("refinement") in (
+                    "remaining-sniper", "split-sites", "site-number", "enemy-down",
+                    "repeat-split", "site-retreat", "sand-conflict")
                     or (compact and set(compact) == {key[-1].upper()})):
                 result["broad_warning"] = True
                 for field in ("position_match", "minimum_match", "count_match"):

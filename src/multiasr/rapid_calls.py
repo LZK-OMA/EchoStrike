@@ -2,6 +2,7 @@
 import re
 from functools import lru_cache
 
+from .dialogue_context import link_dialogue
 from .short_voice import _change, _compact, _locations
 
 _PRIMARY = ("q06-terms", "q17-team")
@@ -148,10 +149,13 @@ def link_radio(rows, teams):
             places = [_locations()[n] for n in names]
             if len(set(places)) != 2:
                 continue
-            # Never chain an inferred alert into a second correction or copy a count.
+            # 多人可能同时报点。前一句要先开口，且在本段结束前已完整说完。
+            # 两处地名还需本段独立复听支持，不能连续借用推测或继承人数。
             if any(p.get("speaker") in side and side[p["speaker"]]==key[-1]
                    and (p.get("match"),p.get("round"),p.get("source"))==key[:3]
-                   and p.get("onset_ms") is not None and 0 < row["onset_ms"]-p["onset_ms"] <= 2500
+                   and type(p.get("onset_ms")) is int and type(p.get("end_ms")) is int
+                   and type(row.get("end_ms")) is int and p["onset_ms"] < p["end_ms"] <= row["end_ms"]
+                   and 0 < row["onset_ms"]-p["onset_ms"] <= 2500
                    and not p.get("refinement") and {c["location"] for c in p["calls"]}==set(places)
                    for p in rows):
                 if unit.startswith("小道"):
@@ -163,7 +167,7 @@ def link_radio(rows, teams):
               and 0 <= row["start_ms"]-prev["end_ms"] <= 1200
               and re.fullmatch(r"(?:枪都|超头|超都|桥头|敲头)掉了", _compact(row["text"]))):
             result[i] = _change(row, "head-down-review", row["text"], [])
-    return result
+    return link_dialogue(result, teams)
 
 
 def resolve_rapid(row, ev, extra, ctc=""):

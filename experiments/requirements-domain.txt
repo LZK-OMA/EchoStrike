@@ -1,0 +1,7 @@
+# 在 Python 3.12 环境中先安装支持 BF16 的 CUDA 版 PyTorch 2.6.0。
+# 本清单包含中文识别、DEMO 复盘和可选领域模型的 Python 依赖。
+-r requirements-chinese.txt
+-r ../requirements-replay.txt
+onnxruntime==1.25.0
+onnx==1.17.0
+safetensors==0.7.0
