@@ -1,5 +1,9 @@
 # ASR-2 / ASR-3 · Dust II 首回合模型与术语预实验
 
+新增回合见 [ASR-4 单人和双人盲标](../docs/09-asr4-blind.md)、[实验步骤](../docs/10-asr4-experiments.md)和[开发集结果](../report/asr4-development.md)。下文仅记录已曝光的开发样本。
+
+针对 01、02、04 的第二轮优化见[中文语音模型对照](../report/asr4-chinese-models.md)和[复现说明](../report/chinese-asr-methods.md)。Qwen3-ASR、SenseVoice 和多模型选择均为独立的开发集实验。原正式测试入口仍按已冻结的 Whisper 方案执行。
+
 仅用于开发阶段比较模型。数据来自同一场比赛的首回合，已参与错误分析。语音、逐句转写和人工标注只在本地保存。
 
 ## 复现方法
@@ -48,7 +52,9 @@ foreach ($name in @('small', 'medium', 'large-v3-turbo')) {
 
 ## B 组 · 固定沙二点位提示
 
-复用上面的路径变量。新建输出目录，避免覆盖 A 组。每段只用[沙二词典 v1.0](../data/dictionaries/de_dust2/locations.json) 的 15 个标准名。三个模型使用完全相同的 `initial_prompt`，不加入别名、读音、动作词、人数、该回合坐标或逐句标注。
+复用上面的路径变量。新建输出目录，避免覆盖 A 组。每段只用[预实验词典 v1.0](pilot-locations-v1.0.json) 的 15 个标准名。三个模型使用完全相同的 `initial_prompt`，不加入别名、读音、动作词、人数、该回合坐标或逐句标注。
+
+首回合预实验的 `compare_correction`、`compare_merge`、`score_merge` 命令默认使用这份快照，保留原始提示和纠错校验值。处理当前词典的数据时，三个命令都使用 `--dictionary data/dictionaries/de_dust2/locations.json`，并使用由同版提示生成的缓存。常规 `src.asr`、`src.nlu` 和盲标页默认使用当前词典。
 
 > 这是CS2沙二的中文队内语音。常用点位有A大、A小、A门、A包点、蓝车、L位、忍者位、中路、中门、警家、匪家、B1、B2、B小、B包点。
 
@@ -58,7 +64,7 @@ foreach ($name in @('small', 'medium', 'large-v3-turbo')) {
     python -m experiments.compare_models `
       --clips "$pilot/clips.json" --references "$pilot/dust2-r01-review.jsonl" `
       --review u04 u11 --locations u01 u02 u03 u05 u07 u10 u12 u15 u17 `
-      --dictionary data/dictionaries/de_dust2/locations.json `
+      --dictionary experiments/pilot-locations-v1.0.json `
       --model "$models/$name.pt" --output "$promptResults/$name.json"
     if ($LASTEXITCODE -ne 0) { throw "Experiment failed for $name" }
 }

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="428" viewBox="0 0 980 428" role="img" aria-labelledby="title desc">
+  <title id="title">语音与录像分开处理，再按开口时间核对</title>
+  <desc id="desc">按人分轨与比赛状态分别处理。转写、报点完成后才查询对手位置，保留不一致和未知。</desc>
+  <style>
+    text { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; font-size: 22px; fill: #152e42; }
+    .b { font-weight: 700; }
+    .s { font-size: 19px; }
+    .t { fill: #056e68; }
+    .m { fill: #506578; }
+    .r { fill: #a34327; }
+    .w { fill: white; }
+    .num { font-family: Arial, sans-serif; font-weight: bold; font-size: 27px; }
+  </style>
+  <defs>
+    <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7z" fill="#8196a6"/></marker>
+  </defs>
+  <rect width="980" height="428" fill="#f1f6f8" rx="14"/>
+  <g text-anchor="middle">
+    <rect x="298" y="16" width="384" height="52" fill="#16374d" rx="8"/>
+    <text class="w b" x="490" y="50">已获准使用的比赛录像</text>
+    <g fill="none" stroke="#8196a6" stroke-width="2.5" marker-end="url(#arr)">
+      <path d="M490 68 V87 H251 V109"/>
+      <path d="M490 68 V87 H729 V109"/>
+      <path d="M251 197 V224"/>
+      <path d="M729 197 V224"/>
+      <path d="M251 314 V332 H490 V353"/>
+      <path d="M729 314 V332 H490 V353"/>
+    </g>
+    <rect x="29" y="111" width="444" height="86" fill="#dbefeb" rx="9"/>
+    <text class="t b" x="251" y="145">队内语音</text>
+    <text class="s" x="251" y="177">按人分轨、切片、记录开口时间</text>
+    <rect x="507" y="111" width="444" height="86" fill="#dfe9f4" rx="9"/>
+    <text class="b" x="729" y="145">比赛状态</text>
+    <text class="s" x="729" y="177">按回合提取阵营、存活、坐标与事件</text>
+    <rect x="29" y="226" width="444" height="88" fill="#fff" stroke="#8cc9bf" rx="9"/>
+    <text class="b t" x="251" y="260">固定字幕和报点</text>
+    <text class="s" x="251" y="292">识别、纠错、区分地点与人数</text>
+    <rect x="507" y="226" width="444" height="88" fill="#fff" stroke="#adbfd1" rx="9"/>
+    <text class="b" x="729" y="260">建立回放时间轴</text>
+    <text class="s" x="729" y="292">按匿名编号和时间检索有效状态</text>
+    <rect x="88" y="355" width="804" height="54" fill="#076d67" rx="8"/>
+    <text class="w b" x="490" y="390">校时后核对开口瞬间及此前两秒，保留差异与未知</text>
+  </g>
+</svg>

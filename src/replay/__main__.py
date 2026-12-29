@@ -37,7 +37,9 @@ def handler(replay):
                     return self.send_error(404)
                 if not target.is_file() or relative not in replay.audio_files:
                     return self.send_error(404)
-                mime = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+                # Project clips are WAV. Windows MIME registry access may be restricted.
+                mime = ("audio/wav" if target.suffix.lower() == ".wav"
+                        else mimetypes.guess_type(target.name)[0] or "application/octet-stream")
                 content = target.read_bytes()
             else:
                 mime = "application/json"
@@ -47,6 +49,9 @@ def handler(replay):
                         k: m[k] for k in ("match", "map", "rounds", "teams", "sample_ms", "sync")
                     }
                     result["regions"] = replay.regions.overlay()
+                    result["location_names"] = {
+                        key: item["name"] for key, item in replay.regions.definitions.items()
+                    }
                 elif path.startswith("/api/round/"):
                     key, slash, resource = path.removeprefix("/api/round/").partition("/")
                     number = next((n for n in replay.rounds if str(n) == key), None)
@@ -62,7 +67,7 @@ def handler(replay):
                     return self.send_error(404)
                 content = json.dumps(result, allow_nan=False, separators=(",", ":")).encode()
             self.send_response(200)
-            self.send_header("Content-Type", mime + "; charset=utf-8")
+            self.send_header("Content-Type", mime if path.startswith("/audio/") else mime + "; charset=utf-8")
             self.send_header("Content-Length", str(len(content)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("Cross-Origin-Resource-Policy", "same-origin")

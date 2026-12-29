@@ -256,6 +256,20 @@ clips.json
 corrections.jsonl
 merge_windows.jsonl
 
+# ASR-4 local clips, listening packages and returned labels
+ASR4-Dust2/
+[0-9][0-9]-LZK-OMA.html
+[0-9][0-9]-0Oqg.html
+LZK-OMA.zip
+0Oqg.zip
+dust2-*-draft.json
+dust2-*.jsonl
+disagreements.jsonl
+**/pages/key.jsonl
+**/pages/tasks.jsonl
+**/dataset/dev.jsonl
+**/dataset/test.jsonl
+
 # Model weights and checkpoints
 /models/
 checkpoints/
@@ -274,3 +288,7 @@ checkpoints/
 runs/
 wandb/
 mlruns/
+
+# Local radar images have no verified redistribution grant.
+/frontend/dust2-overview.png
+/frontend/dust2.png

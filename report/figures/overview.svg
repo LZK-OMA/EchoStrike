@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 215" width="960" height="215" role="img"><title>Development evidence from 396 accepted clips</title>
+<style>text{font-family:Arial,sans-serif;font-variant-numeric:tabular-nums;fill:#122d42}.k{font-size:17px;font-weight:bold;letter-spacing:1px}.n{font-weight:bold;font-size:50px}.m{font-size:21px;font-weight:bold}.s{font-size:19px}.w{fill:#fff}.t{fill:#006e69}.l{fill:#51697a}</style>
+<rect width="960" height="215" rx="15" fill="#122d42"/>
+<path d="M320 27v161M640 27v161" stroke="#486273"/>
+<g transform="translate(23 0)"><text class="k" y="49" style="fill:#8ae2cf">CLIPS SCORED</text><text class="n w" y="122">396 / 435</text><text class="s w" y="174">15 development rounds</text></g>
+<g transform="translate(343 0)"><text class="k" y="49" style="fill:#8ae2cf">LOCATIONS FOUND</text><text class="n w" y="122">18 / 91</text><text class="s w" y="174">19.78% recall</text></g>
+<g transform="translate(663 0)"><text class="k" y="49" style="fill:#8ae2cf">LOCATION AND COUNT</text><text class="n w" y="122">15 / 39</text><text class="s w" y="174">38.46% joint accuracy</text></g>
+</svg>

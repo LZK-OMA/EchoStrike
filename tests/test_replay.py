@@ -53,9 +53,20 @@ class GeometryTests(unittest.TestCase):
     def test_uses_canonical_asr_dictionary(self):
         path = Path(__file__).parents[1] / "data/dictionaries/de_dust2/locations.json"
         data = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(data["version"], "1.0")
+        self.assertEqual(data["version"], "1.3")
         ids = [item["id"] for item in data["locations"]]
-        self.assertEqual(ids, ["long_a", "short_a", "long_doors", "site_a", "blue_car", "l_corner", "ninja", "mid", "mid_doors", "ct_spawn", "t_spawn", "b1", "b2", "short_b", "site_b"])
+        self.assertEqual(ids, [
+            "long_a", "short_a", "long_doors", "site_a", "blue_car", "l_corner", "ninja",
+            "mid", "mid_doors", "ct_spawn", "t_spawn", "b1", "b2", "short_b", "site_b",
+            "barrels", "sand", "b_tunnels", "b_doors", "x_box", "dog_hole", "under_platform",
+            "a_ramp", "dark_path", "backyard", "a_platform", "pit", "blue_box", "big_box",
+        ])
+        regions = Regions.load()
+        self.assertEqual({key for key in ids if regions.is_calibrated(key)}, {
+            "long_a", "short_a", "long_doors", "site_a", "mid", "mid_doors", "ct_spawn",
+            "t_spawn", "site_b",
+        })
+        self.assertFalse(regions.definitely_outside("x_box", (1400, 1500, 0)))
         self.assertTrue(all("aliases" in item and "pronunciations" in item for item in data["locations"]))
         self.assertEqual(Regions.load().locate(1400, 1500, 0), "long_a")
         self.assertIsNone(Regions.load().locate(0, 0, 0))
@@ -150,6 +161,10 @@ class ReplayTests(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         base = f"http://127.0.0.1:{server.server_port}"
+        with urlopen(base + "/api/match", timeout=5) as response:
+            info = json.load(response)
+            self.assertEqual(info["location_names"]["x_box"], "X箱")
+            self.assertNotIn("x_box", {region["id"] for region in info["regions"]})
         with urlopen(base + "/api/round/1", timeout=5) as response:
             self.assertEqual(len(json.load(response)), 129)
         for path in [

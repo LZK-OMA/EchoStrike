@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "frozen_utc": "2026-12-27T01:14:26.354496+00:00",
+  "development_revision": "27a42a7a323b2c364385228f762a05809119e5ff",
+  "development_batches": [
+    "01",
+    "02",
+    "04"
+  ],
+  "whisper_plan_sha256": "3fa687d11e1fbdbc9f3e6193cf53e4e89e2545ed6059a1bc60e56d3f5ada248e",
+  "primary": "trio",
+  "baseline": "small-E",
+  "order": [
+    "Qwen3-ASR-1.7B-guard-team",
+    "Qwen3-ASR-0.6B-guard-terms",
+    "Whisper-small-E"
+  ],
+  "selection_stages": {
+    "q17": [
+      "Qwen3-ASR-1.7B-guard-team"
+    ],
+    "qwen": [
+      "Qwen3-ASR-1.7B-guard-team",
+      "Qwen3-ASR-0.6B-guard-terms"
+    ],
+    "trio": [
+      "Qwen3-ASR-1.7B-guard-team",
+      "Qwen3-ASR-0.6B-guard-terms",
+      "Whisper-small-E"
+    ]
+  },
+  "policy": "Select one entire caption per original clip with the frozen selector and candidate parser. Use no references during decoding or selection.",
+  "scoring": "Use the original Whisper solo snapshot and scoring rules. Compare location F1, CER, false alarms and exact location-count accuracy. Retain every condition.",
+  "timing": "Report serial decoder times including retries plus the selection time for that condition. Count input audio once. Exclude warmup, file I/O and model loading.",
+  "models": {
+    "q17": {
+      "dictionary_sha256": "1018baff83515c619898dbce4a12aefa7d2d752d2e18f97cf1c4bc3fbcc7f6da",
+      "model": "Qwen3-ASR-1.7B",
+      "variant": "guard-team",
+      "context": "CS2 沙二 A大 A小 A门 A包点 蓝车 L位 忍者位 中路 中门 警家 匪家 B1 B2 B小 B包点 油桶 沙地 B通 B门 X箱 狗洞 台下 A斜坡 暗道 后花园 A平台 大坑 蓝箱 大箱 小道 B洞 匪口 平台 后花 Xbox A点 B点 狙 大狙 AK AWP 包匪 架枪 残血 一滴 下包 回防",
+      "language": "zh",
+      "weights": {
+        "chat_template.json": "75a8cfca24f00de72d796fbfed6858fc9614ef3dabd8696684cc3bc03a9c58ff",
+        "config.json": "2e74a751548b8ad7d7526d29365ad8144c345d8b412b1152d25dc6698452712f",
+        "generation_config.json": "1da527824d81e07118facff437e03f2e24a23311e3bdeb2368973fe77e5f275c",
+        "merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+        "model-00001-of-00002.safetensors": "a4cd1f1a04d90b757dc7f7dd26254e69a013b19e80efe590a83c6a3bde8608d6",
+        "model-00002-of-00002.safetensors": "6e0b9d9e09e2e0238e7ef3cc8a484ab387e91b90f1900bedf88bc92d7929ccfc",
+        "model.safetensors.index.json": "f994739fe38e5210b9e3e8ce6c6307315e2ceac3cb630e7b7414d69dce520f60",
+        "preprocessor_config.json": "45e120a4eda2c20c5d7f2ea9354e63536bf35e27aa573fb7cdf78017b378770d",
+        "tokenizer_config.json": "4942d005604266809309cabc9f4e9cb89ce855d59b14681fdc0e1cc62ea26c4c",
+        "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      },
+      "precision": "bf16",
+      "package": "0.0.6",
+      "torch": "2.6.0+cu124",
+      "transformers": "4.57.6",
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "max_new_tokens": 96,
+      "attention": "sdpa",
+      "batch_size": 12,
+      "repeats": 1,
+      "guard": "length-or-list-v1"
+    },
+    "q06": {
+      "dictionary_sha256": "1018baff83515c619898dbce4a12aefa7d2d752d2e18f97cf1c4bc3fbcc7f6da",
+      "model": "Qwen3-ASR-0.6B",
+      "variant": "guard-terms",
+      "context": "A大 A小 A门 A包点 蓝车 L位 忍者位 中路 中门 警家 匪家 B1 B2 B小 B包点 油桶 沙地 B通 B门 X箱 狗洞 台下 A斜坡 暗道 后花园 A平台 大坑 蓝箱 大箱",
+      "language": "zh",
+      "weights": {
+        "chat_template.json": "75a8cfca24f00de72d796fbfed6858fc9614ef3dabd8696684cc3bc03a9c58ff",
+        "config.json": "76d3ae4601ce939830b2517f4a6cadb86cc51316c3900af6b020b051c21a478c",
+        "generation_config.json": "1da527824d81e07118facff437e03f2e24a23311e3bdeb2368973fe77e5f275c",
+        "merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+        "model.safetensors": "79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea",
+        "preprocessor_config.json": "45e120a4eda2c20c5d7f2ea9354e63536bf35e27aa573fb7cdf78017b378770d",
+        "tokenizer_config.json": "4942d005604266809309cabc9f4e9cb89ce855d59b14681fdc0e1cc62ea26c4c",
+        "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      },
+      "precision": "bf16",
+      "package": "0.0.6",
+      "torch": "2.6.0+cu124",
+      "transformers": "4.57.6",
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "max_new_tokens": 96,
+      "attention": "sdpa",
+      "batch_size": 12,
+      "repeats": 1,
+      "guard": "length-or-list-v1"
+    }
+  },
+  "packages": {
+    "torch": "2.6.0+cu124",
+    "qwen-asr": "0.0.6",
+    "transformers": "4.57.6",
+    "accelerate": "1.12.0",
+    "huggingface-hub": "0.36.2",
+    "tokenizers": "0.22.2",
+    "safetensors": "0.7.0",
+    "numpy": "2.5.4",
+    "soundfile": "0.14.0",
+    "librosa": "1.0.0",
+    "pypinyin": "0.55.0",
+    "rapidfuzz": "3.14.7",
+    "opencc-python-reimplemented": "0.1.7",
+    "nagisa": "0.2.11"
+  },
+  "source_sha256": {
+    "experiments/asr4_candidates.py": "caccddb24f40d8a792f30a63a19ff1be5087b2fbd993568cf49b3d8fc6801442",
+    "experiments/asr4_challenger.py": "6992588cad15276f1fc6497ac9ea561343132d909f527cdb99da8366ee5fc36c",
+    "experiments/asr4_challenger_score.py": "4f7ac38ad305549dd8bc86bcee58ad71337dd6183aaeeb3d3242fd6356e1a940",
+    "experiments/asr4_results.py": "a8134375f55f62102876846520de8c06bc97efa85cef0fcfdb51fa87cee35d39",
+    "experiments/asr4_select.py": "01913a908a7e14e10d09e6ca7cdff02c3a6b89e5410ad390f896ebec16ccf9a5",
+    "experiments/asr4_test_run.py": "6f126141ec62ce897d0241e589b2af52ab00169df0064c7590cc1c5e2c6d192b",
+    "experiments/asr4_trio.py": "a082e32a54053302cbb4a0ba4fccd0cbebe1facbba302da0ce9dc58a9ffb7db6",
+    "experiments/asr4_trio_report.py": "cd8419dbafcac2c10f296ab7b67871745a98b85f57d66edb16902b7ad61ca9e7",
+    "experiments/requirements-chinese.txt": "0bae1e00a4b9610884c4b3f7d62e30a71384276dda1a140e19c78069c694e834"
+  },
+  "development_sha256": {
+    "dev-cn1/cache/Qwen3-ASR-0.6B-guard-terms.json": "3265175e3bd892ccb19b2449d530cf6414846c13b1a6c7a0e3113435f6727dda",
+    "dev-cn1/cache/Qwen3-ASR-1.7B-guard-team.json": "4b5bd680742d68418236af5387753ca5ab76d48d1a7152be6b13929c2327b008",
+    "dev-cn1/private/recommended.jsonl": "ffadbb214c4acbb67defafd00fe35b665d545bf0537ab8dcccaa7491655494aa",
+    "dev-cn1/recommended/summary.json": "962a23bc33eafb193cf8f8079516bbb9e4dc64ffbdd7af7fdf462350d6158b8f",
+    "dev-v4/verified/small-E.jsonl": "e310d448cd38f14bd13ab9f64e85a1029a32649454c227e698985eeccb603175"
+  }
+}

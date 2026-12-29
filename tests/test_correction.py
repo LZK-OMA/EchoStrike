@@ -55,6 +55,29 @@ class CorrectionTests(unittest.TestCase):
         self.assertEqual(len(log), 2)
         self.assertEqual(CallParser().parse(after), [{"location": "long_a", "count": 3}])
 
+    def test_added_location_readings_require_report_context(self):
+        for raw, name in (("油筒", "油桶"), ("沙底", "沙地"), ("比通", "B通"), ("闭门", "B门"),
+                          ("爱克斯箱", "X箱"), ("比洞", "B通"), ("狗栋", "狗洞"),
+                          ("诶斜", "A斜坡"), ("后华", "后花园")):
+            with self.subTest(raw=raw):
+                self.assertEqual(self.engine.correct(raw + "两名")[0], name + "两名")
+                self.assertEqual(self.engine.correct(raw), (raw, []))
+                self.assertEqual(self.engine.correct(name + "两名")[1], [])
+
+    def test_kill_count_does_not_turn_into_a_sand_call(self):
+        for text in ("杀敌两名", "殺敵一人", "杀敌 2 人", "杀敌三个了"):
+            self.assertEqual(self.engine.correct(text), (text, []))
+        result, _ = self.engine.correct("杀敌两名，沙地有人")
+        self.assertEqual(result, "杀敌两名，沙地有人")
+        self.assertEqual(self.engine.parser.parse(result), [{"location": "sand", "count": None}])
+
+    def test_warning_and_preposed_count_require_whole_report(self):
+        for text, caption in (("沙底狙", "沙地狙"), ("閉門G", "B门G"), ("沙底一把狙", "沙地一把狙"),
+                              ("兩個飛口", "兩個中路"), ("拦车去了一个", "蓝车去了一个")):
+            self.assertEqual(self.engine.correct(text)[0], caption)
+        for text in ("沙底狙给我", "两个飞口吗", "闭门G?", "我去沙底狙", "两个烟给我"):
+            self.assertEqual(self.engine.correct(text)[0], text)
+
     def test_leave_aliases_chat_questions_and_commands_intact(self):
         for text in ("", "  ", "拦车", "A大道两个", "中路门有人", "Ｂ １ 有人", "B一有人",
                      "钟门有人吗", "诶大两个？", "钟门没有人", "别去钟门", "我去诶大两人",

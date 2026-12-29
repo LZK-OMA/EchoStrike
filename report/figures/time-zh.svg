@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="335" viewBox="0 0 980 335" role="img" aria-labelledby="title desc">
+  <title id="title">同一句话有两个时间起点</title>
+  <desc id="desc">虚构片段从第 6 秒起保存，发声从 6.2 秒开始。回放前移到 4.2 秒。模拟 A 大报出两人，实际区域内无人。</desc>
+  <style>
+    text { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; font-size: 22px; fill: #152e42; }
+    .b { font-weight: 700; }
+    .s { font-size: 19px; }
+    .t { fill: #056e68; }
+    .m { fill: #506578; }
+    .r { fill: #a34327; }
+    .w { fill: white; }
+    .num { font-family: Arial, sans-serif; font-weight: bold; font-size: 27px; }
+  </style>
+  <rect width="980" height="335" fill="#112f43" rx="16"/>
+  <g font-weight="bold">
+    <text x="45" y="51" fill="#fff" style="fill:#7fe5d3">模拟复盘</text>
+    <text x="935" y="51" text-anchor="end" class="w">防守方 01　「A 大两名」</text>
+  </g>
+  <path d="M45 149 H935" stroke="#8da4b2" stroke-width="2"/>
+  <path d="M45 149 H600" stroke="#5ed2bd" stroke-width="8"/>
+  <path d="M545 149 H823" stroke="#e7ad66" stroke-width="8"/>
+  <path d="M45 129 V173 M545 149 V186 M600 106 V171 M823 134 V166" stroke="#edf8fa" stroke-width="2"/>
+  <circle cx="600" cy="149" r="9" fill="#fff"/>
+  <g class="w">
+    <text class="w s" x="45" y="113">4.2 秒　开始回看</text>
+    <text class="w s" x="534" y="210" text-anchor="end">6.0 秒　片段起点</text>
+    <text class="w b" x="600" y="96" text-anchor="middle">6.2 秒　开口</text>
+    <text class="w s" x="932" y="208" text-anchor="end">7.0 秒　片段结束</text>
+  </g>
+  <path d="M45 243 H935" stroke="#486275"/>
+  <text class="w" x="45" y="295">解析结果</text>
+  <text class="b" x="174" y="295" style="fill:#7fe5d3">A 大 · 2 人</text>
+  <text class="w" x="395" y="295">录像实况</text>
+  <text class="b" x="526" y="295" style="fill:#ffbe82">0 人</text>
+  <text class="w" x="935" y="295" text-anchor="end">此前两秒　0 至 0 人</text>
+</svg>

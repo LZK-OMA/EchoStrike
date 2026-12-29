@@ -13,8 +13,30 @@ import soundfile as sf
 from examples.asr1.build_sample import HERE, build
 from src.asr.__main__ import main
 from src.asr.pipeline import export_round
+from src.asr.whisper import WhisperBaseline, excessive_prompt_text
 from src.audio.extract import demo_tracks, read_json, select_round
 from src.audio.segments import segments
+from src.nlu.parser import DICTIONARY
+
+
+class PromptGuardTests(unittest.TestCase):
+    def test_guard_limits_and_fallback_word_timing(self):
+        self.assertFalse(excessive_prompt_text("好，" * 24, 1000))
+        self.assertFalse(excessive_prompt_text("好" * 48, 4000))
+        self.assertTrue(excessive_prompt_text("好" * 25, 1000))
+        decoder = WhisperBaseline(HERE, "cpu", initial_prompt="地名", guard_prompt=True)
+        with patch.object(decoder, "model") as model:
+            model.transcribe.side_effect = [
+                {"text": "语音" * 60},
+                {"text": "中门", "segments": [{"words": [{"word": "中门", "start": .1, "end": .8}]}]},
+                {"text": "A小"},
+            ]
+            clip = np.zeros(16000)
+            self.assertEqual(decoder.timed(clip), ("中门", [dict(word="中门", start_ms=100, end_ms=800)]))
+            self.assertEqual(decoder(clip), "A小")
+            self.assertEqual([c.kwargs["initial_prompt"] for c in model.transcribe.call_args_list],
+                             ["地名", None, "地名"])
+            self.assertEqual(decoder.retries, 1)
 
 
 class RoundTests(unittest.TestCase):
@@ -79,7 +101,8 @@ class RoundTests(unittest.TestCase):
         self.assertEqual(row["calls"], [{"location": "long_a", "count": 2},
                                         {"location": "mid_doors", "count": None}])
         self.assertEqual(read_json(self.out / "run.json")["nlu"],
-                         {"map": "de_dust2", "dictionary_version": "1.0", "calls": 2})
+                         {"map": "de_dust2", "dictionary_version": read_json(DICTIONARY)["version"],
+                          "calls": 2})
 
     def test_calls_reject_wrong_map_before_creating_output(self):
         self.match["map"] = "another_map"

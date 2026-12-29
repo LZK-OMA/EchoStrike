@@ -1,6 +1,6 @@
 {
   "map": "de_dust2",
-  "version": "1.0",
+  "version": "1.3",
   "locations": [
     {
       "id": "long_a",
@@ -53,11 +53,13 @@
       "aliases": [
         "A小",
         "A小道",
-        "A 小"
+        "A 小",
+        "小道"
       ],
       "pronunciations": [
         "ei xiao",
-        "a xiao"
+        "a xiao",
+        "xiao dao"
       ],
       "polygon": [
         [
@@ -166,11 +168,14 @@
       "aliases": [
         "A包点",
         "A点",
-        "A区包点"
+        "A区包点",
+        "A包"
       ],
       "pronunciations": [
         "ei bao dian",
-        "a bao dian"
+        "a bao dian",
+        "ei bao",
+        "a bao"
       ],
       "polygon": [
         [
@@ -258,10 +263,12 @@
       "name": "中路",
       "aliases": [
         "中路",
-        "Mid"
+        "Mid",
+        "匪口"
       ],
       "pronunciations": [
-        "zhong lu"
+        "zhong lu",
+        "fei kou"
       ],
       "polygon": [
         [
@@ -487,10 +494,12 @@
       "aliases": [
         "B包点",
         "B点",
-        "B区包点"
+        "B区包点",
+        "B包"
       ],
       "pronunciations": [
-        "bi bao dian"
+        "bi bao dian",
+        "bi bao"
       ],
       "polygon": [
         [
@@ -536,6 +545,236 @@
       ],
       "z_min": -30,
       "z_max": 210
+    },
+    {
+      "id": "barrels",
+      "name": "油桶",
+      "aliases": [
+        "油桶",
+        "油桶位"
+      ],
+      "pronunciations": [
+        "you tong",
+        "you tong wei"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "sand",
+      "name": "沙地",
+      "aliases": [
+        "沙地",
+        "砂地"
+      ],
+      "pronunciations": [
+        "sha di"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "b_tunnels",
+      "name": "B通",
+      "aliases": [
+        "B通",
+        "B 通",
+        "B洞",
+        "B通道",
+        "B隧道"
+      ],
+      "pronunciations": [
+        "bi tong",
+        "bi dong",
+        "bi tong dao",
+        "bi sui dao"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "b_doors",
+      "name": "B门",
+      "aliases": [
+        "B门",
+        "B 门",
+        "B双门",
+        "B门口"
+      ],
+      "pronunciations": [
+        "bi men",
+        "bi shuang men",
+        "bi men kou"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "x_box",
+      "name": "X箱",
+      "aliases": [
+        "X箱",
+        "X 箱",
+        "Xbox",
+        "X Box",
+        "叉箱",
+        "艾克斯箱"
+      ],
+      "pronunciations": [
+        "ai ke si xiang",
+        "cha xiang"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "dog_hole",
+      "name": "狗洞",
+      "aliases": [
+        "狗洞",
+        "B狗洞",
+        "B窗"
+      ],
+      "pronunciations": [
+        "gou dong",
+        "bi gou dong",
+        "bi chuang"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "under_platform",
+      "name": "台下",
+      "aliases": [
+        "台下"
+      ],
+      "pronunciations": [
+        "tai xia"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "a_ramp",
+      "name": "A斜坡",
+      "aliases": [
+        "A斜坡",
+        "A斜",
+        "A点斜坡"
+      ],
+      "pronunciations": [
+        "ei xie po",
+        "a xie po",
+        "ei xie",
+        "a xie",
+        "ei dian xie po"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "dark_path",
+      "name": "暗道",
+      "aliases": [
+        "暗道"
+      ],
+      "pronunciations": [
+        "an dao"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "backyard",
+      "name": "后花园",
+      "aliases": [
+        "后花园",
+        "后花",
+        "T家斜坡"
+      ],
+      "pronunciations": [
+        "hou hua yuan",
+        "hou hua",
+        "ti jia xie po"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "a_platform",
+      "name": "A平台",
+      "aliases": [
+        "A平台",
+        "平台",
+        "A台"
+      ],
+      "pronunciations": [
+        "ei ping tai",
+        "a ping tai",
+        "ping tai",
+        "ei tai"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "pit",
+      "name": "大坑",
+      "aliases": [
+        "大坑",
+        "A坑",
+        "A大坑"
+      ],
+      "pronunciations": [
+        "da keng",
+        "ei keng",
+        "ei da keng"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "blue_box",
+      "name": "蓝箱",
+      "aliases": [
+        "蓝箱",
+        "蓝箱子"
+      ],
+      "pronunciations": [
+        "lan xiang",
+        "lan xiang zi"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
+    },
+    {
+      "id": "big_box",
+      "name": "大箱",
+      "aliases": [
+        "大箱",
+        "大箱子"
+      ],
+      "pronunciations": [
+        "da xiang",
+        "da xiang zi"
+      ],
+      "polygon": [],
+      "z_min": null,
+      "z_max": null
     }
   ]
 }

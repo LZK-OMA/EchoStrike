@@ -58,12 +58,15 @@
             N<svg viewBox="0 0 24 24"><path d="M12 2 4 21l8-5 8 5Z" /></svg>
           </div>
           <div id="radar">
-            <img src="/dust2.svg" alt="沙二战术示意图" draggable="false" /><svg
+            <img alt="沙二雷达图" draggable="false" /><svg
               viewBox="0 0 1100 1100"
               id="drawing"
               aria-label="实时阵营及玩家位置"
             >
               <g id="areas"></g>
+                <g id="smokes" aria-label="录像中的烟雾中心"></g>
+                <g id="smoke-hint" aria-label="开口时推测的烟雾位置"></g>
+              <g id="movement" aria-label="语音报出的移动方向"></g>
               <g id="labels"></g>
               <g id="paths"></g>
               <g id="dots"></g>
@@ -80,6 +83,8 @@
       <section class="caption-panel" aria-label="语音字幕">
         <div class="caption-heading">
           <strong>语音字幕</strong><span id="caption-status">未加载字幕</span>
+          <button id="next-call" type="button" hidden>下一条报点</button>
+          <button id="listen-pair" type="button" hidden>连听两句</button>
           <button id="mute" type="button" aria-pressed="false">静音</button>
         </div>
         <div id="caption-list" class="caption-list"></div>
