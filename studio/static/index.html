@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>EchoStrike · 比赛库</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/library.css">
+  <script defer src="/static/library.js"></script>
+</head>
+<body>
+  <svg class="symbol-bank" width="0" height="0" aria-hidden="true">
+    <defs>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.4 9a2.7 2.7 0 0 1 5.3.5c0 2-2.7 2.1-2.7 4M12 17h.01"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 5.5 5.5"/></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 7h9m5 0h4M3 17h4m5 0h9"/><circle cx="14.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M6.5 4.5v15l12-7.5z" fill="currentColor"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.5"/></symbol>
+      <symbol id="i-retry" viewBox="0 0 24 24"><path d="M21 4v6h-6M20.5 10a8.4 8.4 0 1 0-.8 6"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M12 6.8V12l3.7 2.3"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12 2.8 2.8 5.8-6"/></symbol>
+      <symbol id="i-warning" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v6m0 3.6h.01"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+      <symbol id="i-stack" viewBox="0 0 24 24"><path d="m2.5 7 9.5-5 9.5 5-9.5 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></symbol>
+      <symbol id="i-loading" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="site-header">
+    <div class="wrap mast">
+      <div class="brand">
+        <svg viewBox="0 0 34 30" width="34" height="30" aria-hidden="true">
+          <path fill="#ff773d" d="M2 11h4l-2 8H0zm7-5h4L8.5 24h-4zm7-5h4l-7 28H9zm5 7h4l-3.5 14h-4zm6-4h4l-5.5 22h-4zm3 8h4l-1.5 6h-4z"/>
+        </svg>
+        EchoStrike
+      </div>
+      <span class="tagline">CS2 战术复盘</span>
+      <div class="connection" id="connection" role="status">正在连接</div>
+      <button type="button" id="open-help" class="help-link" title="使用说明" aria-label="使用说明" aria-haspopup="dialog">
+        <svg class="icon"><use href="#i-help"/></svg><span>使用说明</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="import" aria-labelledby="heading" id="drop-area">
+      <div class="art" aria-hidden="true">
+        <svg class="map-sketch" viewBox="0 -18 700 318" aria-hidden="true">
+          <defs>
+            <pattern id="grid" width="90" height="90" patternUnits="userSpaceOnUse">
+              <path d="M0 90V0H90" stroke="#b3c2d2" stroke-width="2" fill="none" opacity=".16"/>
+              <path d="M0 15V0H15M75 0h15v15M90 75v15H75M0 75v15h15" stroke="#b3c2d2" stroke-width="2" fill="none" opacity=".36"/>
+            </pattern>
+            <g id="plane">
+              <image href="/dust2-overview.png" width="1024" height="1024"/>
+            </g>
+            <g id="site">
+              <ellipse rx="55" ry="22" fill="#ff783c" fill-opacity=".1" stroke="#ff783c" opacity=".6"/>
+              <ellipse rx="37" ry="14" fill="#fe7334" fill-opacity=".32" stroke="#ff9a6a" stroke-width="1.4"/>
+              <ellipse rx="16" ry="6.5" fill="#ff9b6d" opacity=".83"/>
+              <path d="M0 -32V0" stroke="#ffad87" stroke-width="1.5"/>
+              <path d="M-14-56h28v26H4l-4 4-4-4h-10z" fill="#ff773d" stroke="#ff9d6e" stroke-linejoin="round"/>
+            </g>
+            <g id="cross"><path d="M0-5V5M-5 0H5" stroke="#acb5c3" opacity=".65"/></g>
+          </defs>
+          <g transform="matrix(.53 -.113 .22 .253 -18 111)">
+            <path d="M-580 -800H1550V1870H-580Z" fill="url(#grid)"/>
+            <use href="#plane" x="-28" y="68" opacity=".45" class="map-depth"/>
+            <use href="#plane" x="-18" y="44" class="map-depth"/>
+            <use href="#plane" x="-10" y="24" class="map-depth"/>
+            <use href="#plane" class="map-main"/>
+            <image href="/dust2-overview.png" width="1024" height="1024" opacity=".13"/>
+            <path d="M90-140V1180M120-140V1180M-300 140H1280M-300 540H1280M-300 890H1280" stroke="#a6b1c4" opacity=".28" fill="none" stroke-width="1.5" stroke-dasharray="10 10"/>
+            <g stroke="#ff8753" fill="#ff773d" fill-opacity=".28" stroke-width="4">
+              <path d="M170 82h48l37 23v70h-85z"/>
+              <path d="M780 137h67v70h-67z"/>
+            </g>
+            <path d="M560 925 620 863 627 804 698 734 701 621 720 548 739 511 868 487 899 415 887 240 812 170" stroke="#ffab82" fill="none" stroke-width="3" stroke-linecap="round" stroke-dasharray="11 14" opacity=".75"/>
+          </g>
+          <g font-family="Arial,sans-serif" font-weight="800" text-anchor="middle" fill="#211811" font-size="17">
+            <g transform="translate(451 63)"><use href="#site"/><text y="-37">A</text></g>
+            <g transform="translate(123 120)"><use href="#site"/><text y="-37">B</text></g>
+          </g>
+          <use href="#cross" x="48" y="43"/><use href="#cross" x="596" y="46"/><use href="#cross" x="574" y="213"/>
+        </svg>
+        <div class="location"><svg class="icon"><use href="#i-target"/></svg>DUST II</div>
+      </div>
+      <div class="import-copy">
+        <div class="eyebrow">DEMO IMPORT</div>
+        <h1 id="heading">导入比赛录像</h1>
+        <p class="hint">将比赛录像拖到这里，支持 <b>.dem</b> 和 <b>.zip</b></p>
+        <div class="import-actions">
+          <button class="primary" type="button" id="choose">
+            <svg class="icon"><use href="#i-upload"/></svg><span>选择文件</span>
+          </button>
+          <span class="limit">单个文件上限 1 GiB</span>
+          <input type="file" id="file" accept=".dem,.zip" hidden>
+        </div>
+        <div class="transfer" id="transfer" hidden role="status">
+          <span class="filename" id="filename"></span>
+          <span class="percent" id="percent"></span>
+          <progress max="100" value="0" aria-label="上传进度" id="upload-progress"></progress>
+        </div>
+      </div>
+      <div class="drop-message" aria-hidden="true"><svg class="icon"><use href="#i-upload"/></svg>松开文件，导入录像</div>
+    </section>
+
+    <aside id="resource-warning" aria-labelledby="resource-title" hidden>
+      <button type="button" id="dismiss-resources" class="icon-button" aria-label="关闭资源提示"><svg class="icon"><use href="#i-close"/></svg></button>
+      <div role="alert">
+        <strong id="resource-title"><svg class="icon"><use href="#i-warning"/></svg> 缺少以下本地资源，暂时无法导入新录像</strong>
+        <ul id="missing-resources" aria-label="缺少的本地资源"></ul>
+        <p>请按项目根目录的 README.md 补齐资源后重新选择录像。已有回放仍可正常查看。</p>
+      </div>
+    </aside>
+
+    <section class="library" aria-labelledby="library-title">
+      <div class="library-header">
+        <h2 id="library-title">比赛库</h2><span id="count" class="count">—</span>
+        <div class="filters">
+          <label class="search-field"><svg class="icon"><use href="#i-search"/></svg>
+            <input id="search" type="search" aria-label="搜索比赛名称" placeholder="搜索比赛" autocomplete="off">
+          </label>
+          <div class="select-field">
+            <svg class="icon"><use href="#i-filter"/></svg>
+            <select id="filter" aria-label="按比赛状态筛选">
+              <option value="all">全部状态</option>
+              <option value="working">处理中</option>
+              <option value="complete">已完成</option>
+              <option value="paused">已暂停</option>
+              <option value="failed">处理失败</option>
+            </select>
+            <svg class="icon"><use href="#i-chevron"/></svg>
+          </div>
+        </div>
+      </div>
+      <div id="offline" hidden>
+        <span>无法连接本地服务，请检查服务是否开启。</span>
+        <button type="button" id="reconnect">重新连接</button>
+      </div>
+      <div class="records">
+        <div class="columns row-grid" aria-hidden="true">
+          <span>比赛信息</span><span>回合</span><span>语音片段</span>
+          <span>战术报点</span><span>各回合报点分布</span><span>识别状态</span><span>操作</span>
+        </div>
+        <div id="matches"></div>
+        <div class="empty" id="empty">
+          <svg class="icon spin"><use href="#i-loading"/></svg><p>正在读取比赛库…</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="notification" role="status" aria-live="polite" hidden>
+    <div id="message"></div>
+    <button type="button" id="dismiss" class="icon-button" aria-label="关闭提示"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <dialog id="help" aria-labelledby="help-title">
+    <div class="help-top">
+      <h2 id="help-title">使用说明</h2>
+      <button type="button" id="close-help" class="icon-button" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <dl>
+      <dt>1. 选择录像</dt>
+      <dd>支持 CS2 炙热沙城 II（Dust II）的 .dem 录像，或只含一份录像的未加密 .zip 文件。单次导入上限 1 GiB，压缩包内的录像不能超过 2 GiB。</dd>
+      <dt>2. 进入复盘</dt>
+      <dd>地图就绪即可观看，语音识别在本机后台继续。点击竖条可跳到对应回合。比赛库按报点位置计数，一句话里两处报点计两处。回放页按语音段数统计提醒，也包含移动方向等信息。</dd>
+      <dt>3. 查看字幕和报点</dt>
+      <dd>识别结果逐批保存。暂停后，当前批次会先处理完。新录像会尝试自动校时。若未能校时，仍可看字幕、听原声，暂不核对报点人数。</dd>
+    </dl>
+    <div class="help-note">重复导入会定位到已有比赛。关闭浏览器后后台继续处理，重新打开即可继续复盘。</div>
+    <button type="button" id="stop-server">退出本地服务</button>
+    <div id="stop-message" role="status"></div>
+  </dialog>
+</body>
+</html>

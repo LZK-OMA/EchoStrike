@@ -6,6 +6,7 @@ from .short_voice import _change, _compact, _locations
 _STEPS = re.compile(r"(.{1,5}?)(?:有(?:人)?走路|走路(?:声)?|有?脚步(?:声)?)")
 _NUMBER = r"[一二两三四五1-5]"
 _DOOR = re.compile(rf"([AB中]?)门口(?:还?有|还剩)?(人|{_NUMBER}个(?:人)?)")
+_ENTRY = re.compile(r"(?:对面|有人|他们?)?(?:进|去)([AB中]?)门儿?里(?:面)?了[啊呀]?")
 _DIGITS = str.maketrans("一二两三四五", "122345")
 _CONTACT = re.compile(rf"(.{{2,3}}?)(出了|近点|近{_NUMBER}个)")
 _CUT = re.compile(r"小道[一1]…*")
@@ -21,6 +22,8 @@ def key_for(name):
 
 def door_call(text):
     """An unqualified door cannot be placed until the replay has the speaker."""
+    if entry := _ENTRY.fullmatch(_compact(text)):
+        return dict(location=key_for(entry[1] + "门") if entry[1] else None, count=None)
     hit = _DOOR.fullmatch(_compact(text))
     if hit:
         place = key_for(hit[1]+"门") if hit[1] else None

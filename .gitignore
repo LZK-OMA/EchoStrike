@@ -229,6 +229,9 @@ states.jsonl
 !examples/replay/states.jsonl
 /data/*
 !/data/dictionaries/
+!/data/local/
+/data/local/*
+!/data/local/start.py
 *.dem
 *.dem.*
 *.wav

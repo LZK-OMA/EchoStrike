@@ -56,7 +56,7 @@ Get-Content "$out/states.jsonl" -First 10
 ~~~
 
 1. 核对队伍名单不重复，回合时间随录像递增。抽看状态行中的 XYZ、血量、存活、阵营、匿名 ID 和原始 tick。确认没有玩家昵称或真实 ID。
-2. 检查首回合。使用[预实验原片](02-feasibility.md)时，预期 tick 0 开始，1182 冻结结束，7811 回合结束，共 979 帧、9790 条状态。自动测试使用相同 tick 和模拟玩家验证采样规则。其他录像以实际结果为准。
+2. 检查首回合。使用[预实验原片](archive/02-feasibility.md)时，预期 tick 0 开始，1182 冻结结束，7811 回合结束，共 979 帧、9790 条状态。自动测试使用相同 tick 和模拟玩家验证采样规则。其他录像以实际结果为准。
 3. 查看 gaps 中的缺失编号和 tick 范围。incomplete_frames 包含整帧缺失，missing_frames 仅统计整帧缺失。若 estimated_boundary_ticks 非空，应在录像中复核这些回合边界。缺失状态不会补为死亡。
 4. 查找 examples.death 中同一编号从存活到死亡的相邻样本，再看 examples.side_switch 中同一编号在换边前后的阵营。可在 CS2 回放中跳到记录的 tick 附近逐帧核对。若没有对应事件，相关样例为空缺。
 5. 在 Git 中检查 `git status --short --untracked-files=all`。确认只包含源码、依赖说明、文档、测试和虚构样例，真实输出目录应被忽略。

@@ -23,13 +23,18 @@ def release():
 
 
 class LocalModels:
-    def __init__(self, whisper_dir=None):
+    def __init__(self, whisper_dir=None, *, domain_profile=None):
         self.paths = dict(probes.MODELS, tiny=probes.MODELS["small"].with_name("tiny.pt"))
         if whisper_dir:
             self.paths = {k: Path(whisper_dir) / p.name for k, p in self.paths.items()}
         self.checked = set()
         self.retries = {}
         self.voice = None
+        self.domain_paths = self.profile_digest = None
+        self.domain_segments = domain_profile is not None
+        if domain_profile is not None:
+            from .domain_profile import check_profile
+            self.domain_paths, self.profile_digest = check_profile(domain_profile)
 
     def _whisper(self, key, device="cuda"):
         import whisper
@@ -175,13 +180,32 @@ class LocalModels:
     def _voice(self):
         if self.voice is None:
             from .voice_frames import VoiceFrames
-            self.voice = VoiceFrames()
+            self.voice = VoiceFrames(hidden=self.domain_paths is not None)
         return self.voice
+
+    def domain_evidence(self, waves):
+        from .domain_profile import observe
+        if not self.domain_paths:
+            raise ValueError("未指定本地领域参数")
+        return observe(self.domain_paths, self._voice(), waves)
 
     def score_radio(self, waves, jobs):
         """The models get wave indices and alternatives, never identities or locations."""
         from .radio_scores import score
         return score(waves, jobs, self._voice())
+
+    def observe_speech(self, waves, indices):
+        from concurrent.futures import ThreadPoolExecutor
+        from .relisten import observe
+
+        voice = self._voice()
+        # One shared CPU session, independent waveforms, deterministic order.
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            return list(pool.map(lambda i: observe(voice, waves[i]), indices))
+
+    def compare_speech(self, waves, jobs):
+        from .relisten import compare_all
+        return compare_all(waves, jobs)
 
     def cpu(self, need_tiny, need_ctc):
         import torch

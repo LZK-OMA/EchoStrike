@@ -11,6 +11,31 @@ class ReviewMapTests(unittest.TestCase):
     def setUp(self):
         self.map = ReviewRegions.load()
 
+    def test_history_recognizes_opposite_half_millisecond_rounding(self):
+        from src.replay.verification import CallVerifier
+
+        frames = [dict(tick=i, time=round(i * 1000 / 64)) for i in (4, 12, 20, 28)]
+        self.assertEqual([f["time"] for f in frames], [62, 188, 312, 438])
+        self.assertFalse(CallVerifier._complete_window(frames, 62, 438, 125)[1])
+        window, ok = ReviewVerifier._complete_window(frames, 62, 438, 125)
+        self.assertTrue(ok)
+        self.assertEqual(window, frames)
+        self.assertEqual([f["time"] for f in frames], [62, 188, 312, 438])
+
+    def test_history_keeps_real_gaps_and_boundary_limits(self):
+        first, last = dict(time=62, tick=4), dict(time=188, tick=12)
+        for right in (dict(time=188), dict(last, tick=20), dict(last, time=189),
+                      dict(last, tick=12.0), dict(last, time=312, tick=20)):
+            with self.subTest(right=right):
+                self.assertFalse(ReviewVerifier._complete_window([first, right], 62, 312, 125)[1])
+        # Even eight ticks are insufficient without evidence of rounding.
+        shifted = [dict(first, time=63), dict(last, time=189)]
+        self.assertFalse(ReviewVerifier._complete_window(shifted, 63, 189, 125)[1])
+        for start, end, interval in ((62, 314, 125), (-64, 188, 125), (62, 188, 124)):
+            self.assertFalse(ReviewVerifier._complete_window([first, last], start, end, interval)[1])
+        both = [first, last, dict(time=438, tick=28)]
+        self.assertFalse(ReviewVerifier._complete_window(both, 62, 438, 125)[1])
+
     def test_local_background_does_not_change_the_map(self):
         with patch("src.multiasr.review.OVERVIEW") as image:
             image.name = "dust2-overview.png"
@@ -34,7 +59,10 @@ class ReviewMapTests(unittest.TestCase):
 
     def test_dictionary_and_original_viewer_are_unchanged(self):
         base = Regions.load()
-        self.assertEqual(self.map.ids, base.ids | {"top_mid"})
+        names = {"car", "yellow_car", "ac_unit"}
+        self.assertEqual(self.map.ids, base.ids | {"top_mid"} | names)
+        self.assertTrue(all(not self.map.is_calibrated(key) for key in names))
+        self.assertFalse(names.intersection(region["id"] for region in self.map.overlay()))
         self.assertEqual(len(base.entries), 9)
         self.assertEqual(len(self.map.entries), 27)
         self.assertFalse(base.is_calibrated("blue_car"))
@@ -133,6 +161,21 @@ class ReviewMapTests(unittest.TestCase):
         repeated = self.check_call("l_corner", (-600, 520, 1), "X箱，L位，L位狙，L位狙")
         self.assertEqual(repeated["current_count"], 1)
         self.assertIsNone(self.check_call("l_corner", (-600, 520, 1), "A小L位中远L位")["current_count"])
+
+    def test_spoken_aliases_resolve_the_existing_footprint(self):
+        mid, site = (-200, 565, 1), (-1860, 2730, 36)
+        for word in ("油箱", "呃，邮箱。", "油箱后面有人", "B 点油箱"):
+            with self.subTest(word=word):
+                call = self.check_call("barrels", site, word)
+                self.assertEqual((call["qualified_name"], call["current_count"]), ("B包点油桶", 1))
+                self.assertEqual(self.check_call("barrels", mid, word)["current_count"], 0)
+        self.assertEqual(self.check_call("barrels", mid, "中路油箱")["current_count"], 1)
+        for word in ("油桶", "中路油桶和B包点油箱", "把邮箱给我", "油箱和中路油桶"):
+            self.assertIsNone(self.check_call("barrels", site, word)["current_count"])
+        for word in ("艾尔位", "Elway，elway，确认", "EL位有人"):
+            call = self.check_call("l_corner", (-600, 520, 1), word)
+            self.assertEqual((call["qualified_name"], call["current_count"]), ("中路L位", 1))
+        self.assertEqual(self.check_call("l_corner", (375, 2520, 105), "A小艾尔位")["current_count"], 1)
 
     def test_site_numbers_are_area_warnings(self):
         site = dict(location="site_b", count=3)

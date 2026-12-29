@@ -106,9 +106,10 @@ async function buildMap() {
       else $("labels").append(text);
     }
   }
-  $("areas").style.display = "none";
+  updateAreaVisibility();
+  $("zones").title = "默认只显示当前报点，点击切换全部区域。";
   if (match.regions.some(r => r.candidate)) {
-    $("zones").title = "黄色虚线区有同名点位。单说 L 位默认中远。油桶可参考说话人位置，位置推测不计人数。";
+    $("zones").title += "黄色虚线区有同名点位。L 位默认中远，油箱指 B 包点油桶。";
   }
   for (const player of Object.values(match.teams).flat().sort()) {
     const button = document.createElement("button");
@@ -170,10 +171,18 @@ function drawMovement(move) {
     svg("path", { d: "M" + length + " 0 l-23 -14 5 14 -5 14Z" }));
   layer.append(arrow);
 }
+function updateAreaVisibility() {
+  const all = enabled("zones");
+  for (const group of $("areas").children) {
+    const selected = group.classList.contains("reported") || group.classList.contains("suggested");
+    group.style.display = all || selected ? "" : "none";
+  }
+}
 function displayReport(row) {
   drawMovement(row?.movement);
   const target = $("smoke-hint");
   target.replaceChildren();
+  target.setAttribute("aria-label", "开口时的烟雾和报点位置提示");
   if (row?.smoke_hint?.pos) {
     const [cx, cy] = row.smoke_hint.pos;
     const ring = svg("circle", { cx, cy, r: 31, fill: "none", stroke: "#ffdf6b",
@@ -181,17 +190,47 @@ function displayReport(row) {
     ring.append(svg("title", {}, "开口时推测的烟雾位置，未核对敌人数"));
     target.append(ring);
   }
+  for (const hint of row?.place_hints || []) {
+    if (!hint.pos) continue;
+    const [cx, cy] = hint.pos;
+    const line = { stroke: "#ffdf6b", "stroke-dasharray": hint.inferred ? "5 4" : "none",
+      "stroke-width": 3, "stroke-linejoin": "round" };
+    const ring = hint.outline ? svg("polygon", { ...line, points: hint.outline.map(p => p.join(",")).join(" "),
+      fill: "#ffdf6b", "fill-opacity": .3 }) : svg("circle", { ...line, cx, cy, r: 19, fill: "none" });
+    ring.append(svg("title", {}, hint.name + (hint.inferred ? " · 按说话人位置推测" : " · 语音提及")));
+    target.append(ring, svg("circle", { cx, cy, r: 3, fill: "#ffdf6b" }));
+    if (hint.location === "yellow_car") {
+      // 车身只有一个玩家图标宽。引线和名称放到匪家方向的地图外侧，避免被图标遮挡。
+      const label = hint.inferred ? "黄车 · 推测" : "黄车";
+      const width = hint.inferred ? 174 : 88;
+      const x = cx + 62, y = cy + 48;
+      const note = svg("g", { "pointer-events": "none" });
+      note.append(svg("path", { ...line, fill: "none",
+        d: "M " + (cx + 8) + " " + (cy + 17) + " L " + (x - 18) + " " + y + " H " + x }),
+        svg("rect", { x, y: y - 21, width, height: 42, rx: 9,
+          fill: "#141e28", stroke: line.stroke, "stroke-width": 2 }),
+        svg("text", { x: x + width / 2, y: y + 9, fill: line.stroke, stroke: "none", "text-anchor": "middle",
+          "font-weight": 700, "font-size": 26 }, label));
+      target.append(note);
+    }
+  }
   for (const c of captions) {
     if (c.button) c.button.setAttribute("aria-current", String(c === row));
   }
-  const link = row?.count_link || (row?.refinement === "acoustic-context" && row.acoustic);
-  const peer = link?.peer_id && captions.find(c => c.id === link.peer_id && c.speaker === row.speaker &&
-    c.source === row.source && c.round === row.round);
+  const link = row?.dialogue || row?.count_link || (row?.refinement === "acoustic-context" && row.acoustic);
+  const peer = link?.peer_id && captions.find(c => c.id === link.peer_id && c !== row &&
+    c.source === row.source && c.round === row.round && c.match === row.match &&
+    (c.speaker === row.speaker || (row.dialogue && sameTeam(c, row) && c.end_ms <= row.start_ms)));
+  const question = peer && row.dialogue?.question_id && captions.find(c =>
+    c.id === row.dialogue.question_id && c.source === row.source && c.match === row.match &&
+    c.round === row.round && c.end_ms <= peer.start_ms && sameTeam(c, row));
   const listen = $("listen-pair");
   listen.hidden = !peer;
-  listen.disabled = !row?.audio_available || !peer?.audio_available;
+  listen.textContent = question ? "连听问答" : "连听两句";
+  listen.disabled = !row?.audio_available || !peer?.audio_available ||
+    !!(row.dialogue?.question_id && !question?.audio_available);
   listen.onclick = peer ? () => {
-    seek(Math.min(row.start_ms, peer.start_ms) - round.start_ms);
+    seek(Math.max(0, Math.min(row.start_ms, question?.start_ms ?? peer.start_ms) - round.start_ms));
     pairUntil = Math.min(duration, Math.max(row.end_ms, peer.end_ms) - round.start_ms);
     pinnedCaption = activeCaption = link.role === "number" ? peer : row;
     displayReport(activeCaption);
@@ -201,15 +240,64 @@ function displayReport(row) {
     const suggested = group.dataset.qualified && row?.verification.some(c =>
       c.location === group.dataset.location && c.speaker_hint === group.dataset.qualified);
     group.classList.toggle("suggested", Boolean(suggested));
-    const match = row?.verification.some(c => (c.scope || [c.location]).includes(group.dataset.location) &&
+    const match = row?.verification.some(c => (c.scope || [c.mapped_location || c.location]).includes(group.dataset.location) &&
       (!group.dataset.qualified || c.qualified_name === group.dataset.qualified));
     group.classList.toggle("reported", Boolean(match) || row?.enemy_down?.location === group.dataset.location || (row?.hint_location != null &&
       row.hint_location === group.dataset.location));
   }
+  updateAreaVisibility();
   $("verification").textContent = row ? verificationText(row) :
     captions.length ? "点击字幕，从开口前 2 秒播放" : "";
 }
+function sameTeam(a, b) {
+  return Object.values(match.teams).some(team => team.includes(a.speaker) && team.includes(b.speaker));
+}
+function footstepsLabel(row) {
+  if (!row.sound_locations?.length) return "脚步提醒";
+  const names = row.sound_locations.map(key =>
+    row.verification.find(c => c.location === key)?.qualified_name || regions.get(key) ||
+      ({ car: "车位", yellow_car: "黄车", ac_unit: "空调" })[key]).filter(Boolean);
+  return names.length ? names.join("、") + "脚步提醒" : "脚步提醒";
+}
 function verificationText(row) {
+  if (row.place_hints?.length) {
+    const hints = row.place_hints.map(h => {
+      const spoken = h.count == null ? (row.count_link ? "本句未报人数" : "人数未知") : "报 " + h.count + " 人";
+      const place = h.basis === "tie" ? h.source + " · 两处距离相近" :
+        !h.pos ? h.source + " · 无可靠说话人位置" :
+        h.inferred ? "位置推测 · " + h.source + " → " + h.name : h.name;
+      const origin = h.basis === "last_alive" ? "按 " + (h.lag_ms / 1000).toFixed(1) + " 秒前最后存活位置" :
+        h.basis === "onset" ? "按开口位置" : "";
+      return [place, origin, spoken, "未核对人数"].filter(Boolean).join(" · ");
+    });
+    const verification = row.verification.filter(c => !["car", "yellow_car"].includes(c.location));
+    if (verification.length || row.side_reports?.length || row.count_link || row.sound_warning)
+      hints.unshift(verificationText({ ...row, verification, place_hints: [] }));
+    else if (row.dialogue) hints.unshift("同队追报 · 间隔 " + row.dialogue.gap_ms + " ms");
+    return hints.join(" ｜ ");
+  }
+  if (row.refinement === "phonetic-review") return "待听辨 · 复听和提示词有冲突，暂不计入报点";
+  if (row.refinement === "site-retreat") return "连报区域后提醒撤退 ｜ " + reportText(row);
+  if (row.side_reports?.length) {
+    const messages = [];
+    if (row.dialogue) messages.push("同人连报 · 间隔 " + row.dialogue.gap_ms + " ms");
+    if (!row.caller_side) messages.push("阵营未知，省略主语的表达待核实");
+    else {
+      const basis = row.side_basis === "round" ? "整回合阵营一致" : "开口时阵营";
+      messages.push(row.caller_side + " 方（" + basis + "）");
+      if (row.side_reports.some(item => item.kind === "site"))
+        messages.push(row.caller_side === "CT" ? "按敌方转点提醒处理" : "按己方行动处理");
+      if (row.side_reports.some(item => item.kind === "flash"))
+        messages.push(row.caller_side === "CT" ? "提醒外侧有人丢闪" : "己方道具沟通");
+      if (row.side_reports.some(item => item.kind === "home"))
+        messages.push(row.caller_side === "CT" ? "我们家指警家" : "我们家指匪家");
+    }
+    if (row.sound_warning) messages.push(footstepsLabel(row));
+    if (row.verification.length) messages.push(reportText(row));
+    return messages.join(" ｜ ");
+  }
+  if (row.sound_warning) return row.verification.length ?
+    footstepsLabel(row) + " ｜ " + reportText(row) : footstepsLabel(row);
   if (row.refinement === "acoustic-context" && row.acoustic?.peer_id)
     return "同人连报 · 间隔 " + row.acoustic.gap_ms + " ms ｜ " + reportText(row);
   if (row.refinement === "footsteps")
@@ -250,6 +338,14 @@ function verificationText(row) {
   const damage = "我方用狙打残一人（语音提示）";
   const details = row.damage_hint ? damage + (row.verification.length ? " ｜ " + reportText(row) :
     " · 没有点位，不核对人数") : reportText(row);
+  if (row.dialogue) {
+    if (row.refinement === "context-speed")
+      return "同人追报 · 间隔 " + row.dialogue.gap_ms + " ms · 对方来得很快 ｜ " + details;
+    if (row.refinement === "context-weapon")
+      return "同人追报 · 间隔 " + row.dialogue.gap_ms + " ms · 本句楼层读法与前句相符 ｜ " + details;
+    const reason = row.refinement === "context-motion" ? "结合前面的问答判断移动方向" : "队友前一句也提到该地点";
+    return reason + " · 间隔 " + row.dialogue.gap_ms + " ms ｜ " + details;
+  }
   const link = row.count_link;
   if (!link) return details;
   const place = link.location ? regions.get(link.location) : "位置未确定";
@@ -258,6 +354,11 @@ function verificationText(row) {
   return row.verification.length || row.refinement === "short-side-review" ? summary + " ｜ " + details : summary;
 }
 function reportText(row) {
+  if (row.refinement === "equipment-talk") return "装备位置 · 未报敌人";
+  if (row.refinement === "place-reply") return "复述确认 · 未新增敌情";
+  if (row.refinement === "place-question") return "询问敌情 · 未确认报点";
+  if (row.refinement === "domain-review") return "待听辨 · 地点证据不足，未计入报点";
+  if (row.refinement === "domain-utility") return "道具沟通 · 未计入报点";
   if (row.refinement === "close-review") return "待听辨 · 可能提到小道近点，未计入报点";
   if (row.refinement === "long-repeat-review") return "待听辨 · 可能连喊 A 大，未计入人数";
   if (row.refinement === "drop-review") return "待听辨 · “掉”后人数不清，不核对存活人数";
@@ -278,8 +379,11 @@ function reportText(row) {
   if (["smoke-inside", "smoke-edge", "smoke-fade", "boost", "boost-linked"].includes(row.refinement))
     return "战术用语 · 没有固定地图点位，不核对人数";
   if (row.movement) {
-    const prefix = row.refinement === "crossing-review" ? "待听辨 · " : "";
-    return prefix + "防守方从中门往 B 走 · 可能在沙地、B 包点或附近 · 不核对定点人数";
+    const prefix = row.movement.inferred ? "按报点习惯推测 · " :
+      row.refinement === "crossing-review" ? "待听辨 · " : "";
+    const count = Number.isInteger(row.movement.count) ? row.movement.count + " 人 · " : "";
+    const note = prefix + count + "防守方从中门往 B 走 · 可能在沙地、B 包点或附近 · 不核对定点人数";
+    return row.verification.length ? note + " ｜ 另报 " + reportText({...row, movement: null}) : note;
   }
   if (row.floor_candidate)
     return "短句待听辨 · " + row.floor_candidate + " 与序数或 B 区说法有歧义，未判定楼层或人数";
@@ -304,7 +408,9 @@ function reportText(row) {
     if (check.speaker_hint)
       return "位置推测 · " + check.speaker_hint + " ｜ 说话人近 0.75 秒在附近，未核对敌人数";
     if (check.reason === "location_uncalibrated" && check.detail)
-      return [regions.get(check.location), check.detail, "未核对人数"].join(" · ");
+      return [check.qualified_name || regions.get(check.location) || check.location,
+        check.reported_count == null ? "人数未知" : "报 " + check.reported_count + " 人",
+        check.detail, "未核对人数"].join(" · ");
     const place = check.scope?.length ? check.speaker_side + " 报中路 · 核对" +
       check.scope.map(id => regions.get(id)).join("、") :
       check.qualified_name === "中路L位" ? "中远L位" :
@@ -313,16 +419,21 @@ function reportText(row) {
     const reason = reasons[check.reason] || "数据不足";
     if (check.door_basis) {
       const basis = check.door_basis === "nearby" ? "开口时在 B 门附近" : "按队内习惯";
-      return ["“门口”推测为" + place, basis,
+      return [(row.text.includes("门口") ? "“门口”" : "未指明的门") + "推测为" + place, basis,
         check.reported_count == null ? "人数未知" : "报 " + check.reported_count + " 人",
         check.current_count == null ? reason : "当前 " + check.current_count,
         check.window_min == null ? "" : "前两秒 " + check.window_min + "–" + check.window_max,
         "仅供参考"].filter(Boolean).join(" · ");
     }
     const area = place + "（候选）" + (check.reported_count == null ? "" : " · 报 " + check.reported_count + " 人");
+    const areaNote = ["site_a", "site_b"].includes(check.location) ?
+      "只喊区域，未明确包点" : "转点提醒，区域人数仅供参考";
     if (check.broad_warning && check.current_count == null)
-      return [area, "只喊区域，未明确包点", reason].join(" · ");
-    const claim = check.reported_count == null ? "至少 1 人" : "报 " + check.reported_count + " 人";
+      return [area, areaNote, reason].join(" · ");
+    const presence = row.sniper_location === check.location ? "有狙，至少 1 人" :
+      row.sniper_location ? "人数未知" : "至少 1 人（总人数未知）";
+    const claim = check.reported_count == null ? presence :
+      "报 " + check.reported_count + " 人" + (row.sniper_location === check.location ? "，有狙" : "");
     if (check.current_count == null)
       return [place, claim, "无法验证（" + reason + "）", check.detail].filter(Boolean).join(" · ");
     const range = check.window_min == null ? reason :
@@ -330,7 +441,7 @@ function reportText(row) {
     if (check.flash_warning)
       return [place + "范围仅供参考", "当前 " + check.current_count, range, "不判定投掷位置"].join(" · ");
     if (check.broad_warning)
-      return [area, "当前 " + check.current_count, range, "只喊区域，未明确包点"].join(" · ");
+      return [area, "当前 " + check.current_count, range, areaNote].join(" · ");
     const count = claim + "，" + (check.reported_count == null ?
       (check.minimum_match ? "符合下限" : "未达下限") :
       (check.count_match ? "人数一致" : "人数不一致"));
@@ -408,6 +519,24 @@ function syncClip(row, now, active, seeking) {
   }
 }
 const refinements = {
+    "context-prefix": "同队复听",
+    "context-place": "队友追报",
+    "context-speed": "来速提醒",
+    "context-weapon": "同人武器追报",
+    "context-motion": "问答关联",
+    "site-retreat": "报点后撤退",
+    "clause-report": "分句复核",
+    "team-context": "结合阵营",
+    "phonetic-report": "近音复听",
+    "domain-report": "领域模型复听",
+    "domain-segments": "按停顿复听 · 保留整句",
+    "domain-repeat": "重复近音 · 仅确认地名",
+    "domain-utility": "领域复听 · 道具沟通",
+    "domain-review": "领域复听 · 地点证据不足，待听辨",
+    "domain-count": "领域复听 · 重复报数",
+    "domain-quantity": "独立报数一致 · 近音复核地名",
+    "domain-speed": "加速复听 · 原速交叉核对",
+    "phonetic-review": "近音待听辨",
     "footsteps": "脚步提醒",
     "number-review": "人数待听辨",
     "clipped-number": "截断报数",
@@ -428,6 +557,19 @@ const refinements = {
     "head-down-review": "敲头待听辨",
     "pair-review": "两处地名待听辨",
     "pair-confirmed": "同队连报 · 人数未知",
+    "pit-entry": "大坑敌情 · 人数未知",
+    "sniper-pair": "狙击手与另一处报点",
+    "sniper-position": "狙击手位置",
+    "turn-report": "交火与移动报点",
+    "line-of-sight": "只标枪手位置",
+    "likely-position": "推测藏身位置",
+    "phonetic-place": "声学复听推测",
+    "decoder-agreement": "两套模型复听一致",
+    "place-alias": "点位别称",
+    "equipment-talk": "装备沟通",
+    "place-reply": "地点确认",
+    "place-question": "询问敌情",
+    "own-turn": "己方位置澄清",
     "repeat-confirmed": "重复地名复听",
     "place-exclusion": "已排除否定地点",
     "short-vote": "短音复核",
@@ -516,6 +658,26 @@ function captionStatus(rows, tracks) {
     summary.push(tracks.no_activity + " 条音轨未检测到语音");
   return summary.join(" · ") || "当前回合没有字幕";
 }
+// 地图和字幕采用同一地点叫法。只有已经判定的别称才统一显示，原始列始终保留。
+function displayCaption(row) {
+  let value = row.text || "";
+  if (["b1", "b2"].includes(row.sniper_location)) {
+    // 只规范已确认的楼层。“一把狙”是武器数量，不能把相邻分句的楼层一起改掉。
+    value = value.replace(/B\s*([一二12])(?=\s*(?:有(?:个|把|一把)?|一把)?(?:大狙|鸟狙|狙|AWP))/gi,
+      (part, level) => {
+        const floor = "一1".includes(level) ? "b1" : "b2";
+        return floor === row.sniper_location ? floor.toUpperCase() : part;
+      });
+    value = value.replace(/狙(?=(?:[AB][一二12]?)?再)/i, "狙，");
+  }
+  if (row.refinement === "place-alias") {
+    if (row.calls.some(c => c.location === "l_corner"))
+      value = value.replace(/[艾诶埃爱]尔位|E?L\s*(?:位|WAY|WEI)/gi, "L位");
+    if (row.calls.some(c => c.location === "barrels"))
+      value = value.replace(/邮箱/g, "油箱");
+  }
+  return value;
+}
 function buildCaptions(rows, tracks) {
   pairUntil = null;
   for (const row of captions) releaseClip(row);
@@ -525,10 +687,10 @@ function buildCaptions(rows, tracks) {
   list.replaceChildren();
   displayReport(null);
   $("caption-status").textContent = captionStatus(rows, tracks);
-  const reports = rows.filter(r => r.verification.length || r.movement);
+  const reports = rows.filter(hasReport);
   const next = $("next-call");
   next.hidden = !reports.length;
-  next.title = "本回合 " + reports.length + " 句报点或过 B 提示，循环跳转到开口前两秒";
+  next.title = "本回合 " + reports.length + " 句报点或位置提醒，循环跳转到开口前两秒";
   next.onclick = () => {
     if (!ready || !reports.length) return;
     const selected = reports.indexOf(activeCaption);
@@ -553,7 +715,9 @@ function buildCaptions(rows, tracks) {
       ? "（原始转写不可用 · 声学候选评分）"
       : row.raw_text || "（空转写）";
     if (row.selected) raw.title = [row.selected, row.reason].filter(Boolean).join(" · ");
-    button.querySelector(".text").textContent = row.text || "";
+    const caption = button.querySelector(".text");
+    caption.textContent = displayCaption(row);
+    if (row.text && caption.textContent !== row.text) caption.title = "模型转写 " + row.text;
     if (row.refinement && refinements[row.refinement]) {
       const tag = document.createElement("span");
       tag.className = "revision";
@@ -570,6 +734,45 @@ function buildCaptions(rows, tracks) {
         tag.title += "\n" + info.basis + "\n同类候选首位“" + info.candidate + "” · " +
           info.votes + "/2 个模型支持\n领先“" + info.runner + "” " + info.gap.toFixed(2) +
           " 分 · 相对原话等对照 " + info.control.toFixed(2) + " 分（仅供比较）";
+      }
+      if (Number.isInteger(row.repeat_evidence?.occurrences)) {
+        tag.title += "\n转写中重复 " + row.repeat_evidence.occurrences +
+          " 次，两种声学模型都在不同时间检测到同一地名。人数和动作未确认。";
+      }
+      for (const piece of row.segment_evidence ?? []) {
+        if (Number.isFinite(piece.start_ms) && Number.isFinite(piece.end_ms)) {
+          tag.title += "\n片段内 " + (piece.start_ms / 1000).toFixed(2) + "–" +
+            (piece.end_ms / 1000).toFixed(2) + " 秒复听到“" + piece.text + "”";
+        }
+      }
+      if (row.phonetic_support) {
+        const {lexical, role} = row.phonetic_support;
+        if ([lexical, role].every(Number.isFinite)) {
+          tag.title += "\n地点发音得分 " + lexical.toFixed(2) + "，报点语境得分 " +
+            role.toFixed(2) + "（均不代表正确率）";
+        }
+      }
+      if (row.domain) {
+        const {score, lexical, families} = row.domain;
+        if ([score, lexical, families].every(Number.isFinite)) {
+          tag.title += "\n" + families + "/2 个领域模型直接支持该读法" +
+            "\n地点发音得分 " + lexical.toFixed(2) + "，整句排序分 " + score.toFixed(2) + "（均不代表正确率）";
+        }
+      }
+      if (row.comparison) {
+        const {basis, models, margin, contrast} = row.comparison;
+        tag.title += "\n" + basis;
+        if ([models, margin, contrast].every(Number.isFinite)) {
+          tag.title += "\n" + models + "/2 个模型将此地点排在首位" +
+            "\n与其他地点的分差 " + margin.toFixed(2) + "，计入普通对话后的分差 " +
+            contrast.toFixed(2) + "（越大越支持此读法，分差不代表正确率）";
+        }
+      }
+      if (row.dialogue) {
+        const question = rows.find(other => other.id === row.dialogue.question_id);
+        if (question) tag.title += "\n队友提问 “" + question.text + "”";
+        const peer = rows.find(other => other.id === row.dialogue.peer_id);
+        if (peer) tag.title += "\n参考前句 “" + peer.text + "”\n人数仅按当前语音判断";
       }
       button.querySelector(".audio-state").before(tag);
     }
@@ -592,9 +795,12 @@ function selectCaption(row, autoplay) {
   displayReport(row);
   if (autoplay) play(true);
 }
+function hasReport(row) {
+  return !!(row.verification.length || row.movement || row.smoke_hint || row.place_hints?.length);
+}
 function captionPriority(row) {
   if (!row) return -1;
-  return row.verification.length || row.movement ? 2 :
+  return hasReport(row) ? 2 :
     row.damage_hint || row.enemy_down || ["head-hit", "head-down", "bomb-sound"].includes(row.refinement) ? 1 : 0;
 }
 function renderCaptions(now, seeking = false) {
@@ -883,7 +1089,7 @@ $("forward").onclick = () => seek(position + 5000);
 for (const id of ["zones", "trails"])
   $(id).onclick = () => {
     $(id).setAttribute("aria-pressed", !enabled(id));
-    $("areas").style.display = enabled("zones") ? "" : "none";
+    if (id === "zones") updateAreaVisibility();
     render(true);
   };
 document.addEventListener("keydown", (e) => {

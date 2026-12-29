@@ -19,6 +19,7 @@ def main():
                         default=Path(__file__).resolve().parents[3] / "local-data/dust2-pilot/extractor/win32-x64/csgove.exe")
     inputs.add_argument("--tracks", type=Path, help="Full-length WAV files named by anonymous player ID")
     cli.add_argument("--whisper-dir", type=Path, help="Local tiny, base, small, medium and large-v3-turbo .pt files")
+    cli.add_argument("--domain-profile", type=Path, help="本地沙二领域参数目录，不提供则运行无适配参数的版本")
     cli.add_argument("--serve", action="store_true", help="Start the local viewer after export")
     cli.add_argument("--port", type=int, default=8765)
     args = vars(cli.parse_args())

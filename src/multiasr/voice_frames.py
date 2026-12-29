@@ -62,13 +62,27 @@ def _syllable_frames(logits, tokens):
     return frames
 
 
+def _with_hidden_outputs(path):
+    """仅在内存增加两个输出端，绝不保存或覆写原图。"""
+    import onnx
+
+    graph = onnx.load(path)
+    outputs = {name for node in graph.graph.node for name in node.output}
+    for layer in ("after_norm", "tp_norm"):
+        name = f"/encoder/{layer}/Add_1_output_0"
+        if name not in outputs:
+            raise ValueError("本地 SenseVoice 缺少已校验的声学层")
+        graph.graph.output.append(onnx.helper.make_tensor_value_info(name, onnx.TensorProto.FLOAT, ["N", "T", 512]))
+    return graph.SerializeToString()
+
+
 class VoiceFrames:
     """Same local checkpoint and greedy decoding as the frozen floor probe.
 
     Expose a second view of the very same model for keyword scoring, without
     loading another ONNX session or making changes to the frozen probe.
     """
-    def __init__(self):
+    def __init__(self, *, hidden=False):
         import onnxruntime as ort
 
         folder = ctc.ROOT / "models/sensevoice-2024"
@@ -76,8 +90,10 @@ class VoiceFrames:
         ctc.cn.check_weights(ctc.cn.SENSE, hashes)
         options = ort.SessionOptions()
         options.intra_op_num_threads = 1
-        self.session = ort.InferenceSession(str(folder / "model.int8.onnx"), options,
+        path = str(folder / "model.int8.onnx")
+        self.session = ort.InferenceSession(_with_hidden_outputs(path) if hidden else path, options,
                                             providers=["CPUExecutionProvider"])
+        self.hidden = hidden
         self.tokens = {}
         for line in (folder / "tokens.txt").read_text("utf8").splitlines():
             token, index = line.rsplit(" ", 1)
@@ -91,12 +107,25 @@ class VoiceFrames:
         self.lang = np.array([meta["lang_zh"]], np.int32)
         self.norm = np.array([meta["without_itn"]], np.int32)
 
-    def _logits(self, samples):
+    def _feed(self, samples):
         x = ctc.features(samples, self.mu, self.inv)
-        feed = dict(x=x[None, :, :], x_length=np.array([len(x)], np.int32),
+        return dict(x=x[None, :, :], x_length=np.array([len(x)], np.int32),
                     language=self.lang, text_norm=self.norm)
+
+    def _logits(self, samples):
         # The first four output frames are task tags.
-        return self.session.run(None, feed)[0][0][4:]
+        return self.session.run(None, self._feed(samples))[0][0][4:]
+
+    def hidden_frames(self, samples):
+        """贪心转写与用于地点打分的逐帧向量共用一次前向传播。"""
+        if not self.hidden:
+            raise RuntimeError("需先启用领域声学层")
+        out = self.session.run(None, self._feed(samples))
+        logits = out[0][0, 4:]
+        features = np.stack([v[0, 4:] for v in out[-2:]], axis=1)
+        if features.shape != (len(logits), 2, 512) or not np.isfinite(features).all():
+            raise ValueError("无效的声学特征")
+        return ctc.greedy(logits, self.tokens), features.astype(np.float16)
 
     def __call__(self, samples):
         return ctc.greedy(self._logits(samples), self.tokens)
