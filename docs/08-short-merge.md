@@ -23,7 +23,7 @@
 
 ## 如何启用
 
-在[导出单队字幕](05-asr-baseline.md)时追加 `--merge-short`。例如，已准备好带时间轴的单队分轨时，可在仓库根目录运行以下命令。分轨必须和清单使用同一套匿名编号，且从整场音轨起点保留静音。
+在[导出单队字幕](archive/05-asr-baseline.md)时追加 `--merge-short`。例如，已准备好带时间轴的单队分轨时，可在仓库根目录运行以下命令。分轨必须和清单使用同一套匿名编号，且从整场音轨起点保留静音。
 
 ```powershell
 python -m src.asr --match "$bundle/match.json" --team alpha --round 1 `

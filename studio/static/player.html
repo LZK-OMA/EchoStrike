@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>比赛复盘 · EchoStrike</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/static/player.css">
+  <script defer src="/static/player.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/" aria-label="EchoStrike 比赛库">
+      <svg viewBox="0 0 34 30" width="34" height="30" aria-hidden="true">
+        <path fill="#ff773d" stroke="none" d="M2 11h4l-2 8H0zm7-5h4L8.5 24h-4zm7-5h4l-7 28H9zm5 7h4l-3.5 14h-4zm6-4h4l-5.5 22h-4zm3 8h4l-1.5 6h-4z"/>
+      </svg>EchoStrike
+    </a>
+    <span class="divider"></span>
+    <nav aria-label="返回比赛库">
+      <a class="back-link" href="/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4l7-7m-7 7 7 7"/></svg>
+        比赛库
+      </a>
+      <span class="slash" aria-hidden="true">/</span>
+      <h1 id="match-title">比赛复盘</h1>
+      <span id="match" hidden></span>
+    </nav>
+    <div class="ai-meter">
+      <div id="analysis" role="status">
+        <i></i><span id="phase-status">连接中</span>
+        <progress id="progress" max="1" value="0" aria-label="识别完成回合占比" hidden></progress>
+        <b id="amount"></b>
+      </div>
+      <button id="job-toggle" hidden></button>
+    </div>
+    <div class="utilities">
+      <button id="keys" title="键盘快捷键" aria-label="键盘快捷键">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="5" width="20" height="14" rx="2"/>
+          <path d="M6 9h.3M10 9h.3M14 9h.3M18 9h.3M6 12h.3M10 12h.3M14 12h.3M18 12h.3M9 15.5h6"/>
+        </svg>
+      </button>
+      <button id="fullscreen" title="全屏" aria-label="全屏">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="workspace">
+      <section class="round-picker" aria-label="选择回合">
+        <div class="rounds">
+          <button id="prev" aria-label="上一回合" title="上一回合" disabled>
+            <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+          </button>
+          <select id="round" aria-label="选择回合" disabled></select>
+          <button id="next" aria-label="下一回合" title="下一回合" disabled>
+            <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div id="round-strip" role="group" aria-label="各回合识别状态"></div>
+      </section>
+
+      <section class="arena" aria-label="战术地图">
+        <div class="mapTitle">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>
+          Dust II<small>沙二</small>
+        </div>
+        <div class="options">
+          <button id="trails" aria-pressed="true" title="显示近两秒移动轨迹">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/>
+              <path d="M7 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h8"/>
+            </svg>轨迹
+          </button>
+          <button id="zones" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>区域
+          </button>
+        </div>
+        <aside id="CT" class="ct">
+          <div class="team"><b>CT</b><span>防守方</span><strong></strong></div>
+          <div class="players"></div>
+        </aside>
+        <div id="board">
+          <div id="radar">
+            <img alt="沙二雷达图" draggable="false">
+            <svg viewBox="0 0 1100 1100" id="drawing" aria-label="实时阵营及玩家位置">
+              <g id="areas"></g>
+              <g id="smokes" aria-label="录像中的烟雾中心"></g>
+              <g id="smoke-hint" aria-label="开口时推测的烟雾位置"></g>
+              <g id="movement" aria-label="语音报出的移动方向"></g>
+              <g id="labels"></g>
+              <g id="paths"></g>
+              <g id="dots"></g>
+            </svg>
+          </div>
+          <div id="notice" role="status">正在读取比赛…</div>
+        </div>
+        <aside id="T" class="t">
+          <div class="team"><b>T</b><span>进攻方</span><strong></strong></div>
+          <div class="players"></div>
+        </aside>
+        <div class="info">
+          <span id="inspect">选择玩家查看坐标</span>
+          <span id="tick"></span>
+        </div>
+      </section>
+
+      <section class="transport" aria-label="播放控制">
+        <div class="scrub">
+          <time id="current">00:00.0</time>
+          <div id="track">
+            <div id="ticks" aria-hidden="true"></div>
+            <div id="speech-ticks" aria-hidden="true"></div>
+            <input type="range" min="0" max="1" step="1" value="0" id="seek" aria-label="回合时间" disabled>
+            <button id="freeze" title="跳到冻结结束" aria-label="跳到冻结结束" hidden></button>
+          </div>
+          <time id="duration">00:00.0</time>
+        </div>
+        <div class="controls">
+          <div class="timing">
+            <i></i><b id="phase">准备中</b><span id="clock"></span>
+          </div>
+          <div class="actions">
+            <button id="start" title="回到开局 (Home)" aria-label="回到开局">
+              <svg viewBox="0 0 24 24"><path d="M5 4v16M19 5 8 12l11 7Z"/></svg>
+            </button>
+            <button id="back" title="后退 5 秒 (←)" aria-label="后退5秒">
+              <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg>5
+            </button>
+            <button id="before" title="上一帧 (,)" aria-label="上一帧">
+              <svg viewBox="0 0 24 24"><path d="M6 5v14M18 6l-7 6 7 6"/></svg>
+            </button>
+            <button id="play" aria-label="播放" title="播放 / 暂停 (空格)" disabled>
+              <svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg>
+            </button>
+            <button id="after" title="下一帧 (.)" aria-label="下一帧">
+              <svg viewBox="0 0 24 24"><path d="M18 5v14M6 6l7 6-7 6"/></svg>
+            </button>
+            <button id="forward" title="前进 5 秒 (→)" aria-label="前进5秒">
+              <svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0-1 7M21 4v6h-6"/></svg>5
+            </button>
+          </div>
+          <div class="play-options">
+            <button id="continuous" type="button" aria-pressed="false" title="回合播放结束时自动接着播放下一回合">连播</button>
+            <button id="mute" type="button" aria-pressed="false" aria-label="静音" disabled>静音</button>
+            <label class="speed">
+              <select id="speed" aria-label="播放速度" title="播放速度">
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1.0×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2.0×</option>
+                <option value="4">4.0×</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="caption-panel" aria-label="语音字幕">
+      <div class="caption-heading">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-9v14M10 2v20m4-15v10m4-13v16m4-10v4"/></svg>
+        <h2>语音字幕</h2>
+        <button id="next-call" type="button" hidden>
+          下一条报点<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14l10-7zm13 0v14"/></svg>
+        </button>
+      </div>
+      <div class="filter-bar" role="group" aria-label="筛选字幕">
+        <button id="all-filter" aria-pressed="true">全部 <b id="all-count">0</b></button>
+        <button id="call-filter" aria-pressed="false" title="按语音片段计数，包含报点和位置提醒，一句可含多个点位">报点提醒 <b id="call-count">0</b></button>
+        <button id="raw-filter" aria-pressed="false" title="同时查看未经修正的识别原文">原文</button>
+      </div>
+      <div class="queue" id="queue" hidden>
+        <span id="this-status" role="status"></span>
+        <button id="prioritize" hidden>优先识别</button>
+      </div>
+      <div id="caption-list" class="caption-list"></div>
+      <div id="empty" hidden>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 21v6m8-15v24m8-32v40m8-30v20m8-26v32m8-19v6"/></svg>
+        <b id="empty-title"></b>
+        <span id="empty-message"></span>
+      </div>
+      <span id="caption-status">正在加载字幕</span>
+      <div class="review">
+        <div class="review-heading">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></svg>
+          <h2>报点核对</h2>
+          <span id="sync"></span>
+          <button id="listen-pair" type="button" hidden>连听两句</button>
+        </div>
+        <div id="unsynced" hidden>未校准音画时间，只显示语音提示，暂不核对人数。</div>
+        <div id="verification" class="verification" role="status"></div>
+      </div>
+    </section>
+  </main>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="shortcuts" aria-labelledby="shortcuts-title">
+    <form method="dialog">
+      <h2 id="shortcuts-title">键盘快捷键</h2><button aria-label="关闭">×</button>
+    </form>
+    <dl>
+      <dt>播放或暂停</dt><dd><kbd>空格</kbd></dd>
+      <dt>后退或前进 5 秒</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
+      <dt>上一帧或下一帧</dt><dd><kbd>,</kbd> <kbd>.</kbd></dd>
+      <dt>跳到回合开头或结尾</dt><dd><kbd>Home</kbd> <kbd>End</kbd></dd>
+      <dt>下一条报点</dt><dd><kbd>N</kbd></dd>
+      <dt>静音或恢复原声</dt><dd><kbd>M</kbd></dd>
+    </dl>
+  </dialog>
+</body>
+</html>

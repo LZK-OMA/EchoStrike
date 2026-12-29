@@ -581,4 +581,4 @@ python -B -m experiments.asr4_dev_review
 | SenseVoiceSmall | 2024 年 7 月 ONNX 量化版，音节核对 | [模型条款](https://huggingface.co/FunAudioLLM/SenseVoiceSmall/blob/main/MODEL_LICENSE.md)与[导出版本](https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17) |
 | 拼音与编辑距离 | pypinyin 0.55.0、RapidFuzz 3.14.7 | [拼音](https://pypi.org/project/pypinyin/0.55.0/)与[编辑距离](https://pypi.org/project/RapidFuzz/3.14.7/)均标注 MIT |
 
-**公开范围。** 仓库提供代码、模拟样例、汇总指标和自绘图表。真实 DEMO、语音、身份对照、逐段标注、模型及授权未核实的雷达图均保留在本机。另见[项目运行说明](../README.zh-CN.md)和[当前验收状态](../docs/01-requirements.md)。
+**公开范围。** 仓库提供代码、模拟样例、汇总指标和自绘图表。真实 DEMO、语音、身份对照、逐段标注、模型及授权未核实的雷达图均保留在本机。另见[项目运行说明](../docs/archive/command-line.md)和[当前验收状态](../docs/01-requirements.md)。

@@ -87,11 +87,11 @@ python -m experiments.collect_blind --pages "$root\solo" --batch $b --inputs $la
 
 按原计划的 120～200 段规模，首批连续取第 2～7 回合的 167 段。各组按匿名片段键排序，从首批开发集取前 20 段共同标注，其余交替分配，分配不读取转写和玩家状态。每段只出现一次，共同标注的两份答案只对应一个评测样本。
 
-沿用 [ASR-1](05-asr-baseline.md) 的整轨帧网格、能量阈值、留白和稳定 ID。时长为各切片之和。673 段中 247 段短于 1 秒，19 段接触回合边界。179 段有估计的同队重叠，按开口至末尾扣除 220 ms 留白的区间与队友求交，裁边时可能低估。静音、极弱或极短发声可能漏检。聊天、敌情、确切人数及排除项要等人工标注后统计。
+沿用 [ASR-1](archive/05-asr-baseline.md) 的整轨帧网格、能量阈值、留白和稳定 ID。时长为各切片之和。673 段中 247 段短于 1 秒，19 段接触回合边界。179 段有估计的同队重叠，按开口至末尾扣除 220 ms 留白的区间与队友求交，裁边时可能低估。静音、极弱或极短发声可能漏检。聊天、敌情、确切人数及排除项要等人工标注后统计。
 
 ## 本机复现
 
-在仓库根目录使用 Python 3.12，安装 `requirements-replay.txt`、NumPy、SciPy 和 soundfile，并按 [ASR-1](05-asr-baseline.md) 准备带编解码库的 csgo-voice-extractor v3.1.7。不需要 Whisper 权重。输入使用同一份获准的 DEMO 或单录像 ZIP。每次写到新目录，示例中的输入和工具路径按本机位置替换。
+在仓库根目录使用 Python 3.12，安装 `requirements-replay.txt`、NumPy、SciPy 和 soundfile，并按 [ASR-1](archive/05-asr-baseline.md) 准备带编解码库的 csgo-voice-extractor v3.1.7。不需要 Whisper 权重。输入使用同一份获准的 DEMO 或单录像 ZIP。每次写到新目录，示例中的输入和工具路径按本机位置替换。
 
 ~~~powershell
 $env:PYTHONUTF8 = '1'

@@ -1,10 +1,10 @@
 # ASR-1 · 一回合单队语音与基线字幕
 
-从仓库根目录运行。以下命令使用 PowerShell 和 Python 3.12。程序读取[复盘侧约定的 match.json](03-interfaces.md)，只根据队伍成员选择音轨。玩家的 CT/T 阵营可以在比赛中改变。
+从仓库根目录运行。以下命令使用 PowerShell 和 Python 3.12。程序读取[复盘侧约定的 match.json](../03-interfaces.md)，只根据队伍成员选择音轨。玩家的 CT/T 阵营可以在比赛中改变。
 
 ## 复盘侧先试用
 
-不需要真实 DEMO、模型、CUDA 或玩家身份。使用[虚构比赛](../examples/asr1/match.json)和[预期字幕](../examples/asr1/utterances.jsonl)即可先做界面。以下命令会生成完整的本地联调目录。
+不需要真实 DEMO、模型、CUDA 或玩家身份。使用[虚构比赛](../../examples/asr1/match.json)和[预期字幕](../../examples/asr1/utterances.jsonl)即可先做界面。以下命令会生成完整的本地联调目录。
 
 ```powershell
 $env:PYTHONUTF8 = '1'
@@ -60,7 +60,7 @@ python -m src.asr --match "$private/match.json" --team alpha --round 1 `
 | `utterances.jsonl` | 每段一行，按开口时间排序。同一回合、同一人和同一整轨起声时间生成稳定 ID。保留空文本，基线 `text == raw_text`，默认 `calls` 为空。沙二可加 [`--calls`](07-call-parser.md) 解析报点 |
 | `run.json` | 模型、设备、校时状态、音轨状态、切片数和空输出数。成功运行后最后写入 |
 | `corrections.jsonl` | 仅开启 `--correct` 时写出。按 `(match, id)` 关联字幕，记录候选及是否替换 |
-| `merge_windows.jsonl` | 仅开启 [`--merge-short`](08-short-merge.md) 时写出。每个实际合并的窗口一行，记录原 ID 列表、停顿、联合转写和对齐状态 |
+| `merge_windows.jsonl` | 仅开启 [`--merge-short`](../08-short-merge.md) 时写出。每个实际合并的窗口一行，记录原 ID 列表、停顿、联合转写和对齐状态 |
 
 `missing` 表示未得到对应文件，`no_coverage` 表示没有与该回合相交的采样，`no_activity` 表示本回合未检出满足阈值的片段。三者都不能证明玩家没有交流。提取器报错时检查编解码库、录像和临时目录权限。失败留下的目录不作结果使用。
 
@@ -70,7 +70,7 @@ python -m src.asr --match "$private/match.json" --team alpha --round 1 `
 
 ## ASR-3 可选处理
 
-在同一条导出命令上选择下表中的参数。各开关默认关闭，可独立使用。可在任一组追加 `--merge-short`，从同一玩家的回合分轨恢复短句之间的停顿并联合转写。解析器读取最后的 `text`，保留模型输出 `raw_text`、时间和片段 ID。已有 A/B 缓存可直接运行[纠错对照实验](../experiments/README.md)，短句合并实验则需重新识别音频。
+在同一条导出命令上选择下表中的参数。各开关默认关闭，可独立使用。可在任一组追加 `--merge-short`，从同一玩家的回合分轨恢复短句之间的停顿并联合转写。解析器读取最后的 `text`，保留模型输出 `raw_text`、时间和片段 ID。已有 A/B 缓存可直接运行[纠错对照实验](../../experiments/README.md)，短句合并实验则需重新识别音频。
 
 | 配置 | 导出含报点的字幕所需参数 |
 |---|---|

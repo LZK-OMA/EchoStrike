@@ -1,6 +1,6 @@
 # ASR-4 开发集实验
 
-本页记录第一场比赛的开发复现与留出评测。先阅读[中文报告](../report/EchoStrike.zh-CN.md)了解分母与结果，再按需运行相应工具。安装环境参见[多模型推理配置](../README.zh-CN.md#配置多模型推理环境)。复算需本机相应的预测、标注和摘要。若没有私有缓存，可以用[虚构回合](../README.zh-CN.md#两条命令体验回放)核对播放器功能。
+本页记录第一场比赛的开发复现与留出评测。先阅读[中文报告](../report/EchoStrike.zh-CN.md)了解分母与结果，再按需运行相应工具。安装环境参见[多模型推理配置](archive/command-line.md#配置多模型推理环境)。复算需本机相应的预测、标注和摘要。若没有私有缓存，可以用[虚构回合](archive/command-line.md#两条命令体验回放)核对播放器功能。
 
 第三场比赛抽查的第 7、8、10 回合和第一场的正式测试批次 03、05 无关。冻结主方案始终为三路整句选择。首轮增强播放器在同一批留出语音上单独评估。复查首轮结果见第 6 节，05 转入开发前后的对照见第 7 节，避免重复运行第 5 节的推理流程。
 
@@ -66,7 +66,7 @@ python -B -m experiments.asr4_team_eval --name dev-team-replay --extra
 
 程序会先复验两份原计划及 25 组旧条件，再固定已选字幕换解析器，最后单独评估整句重选。输出在 `outputs/ASR4-Dust2/runs/dev-team-replay/`。逐段预测和审计仅留本机。详见[中文报告](../report/EchoStrike.zh-CN.md)和[开发方案](../experiments/asr4_team_plan.json)。这是复核后增加的分析。原三路主方案及正式入口不变。
 
-从[单人盲标导出](09-asr4-blind.md)继续。结果与局限见[英文开发记录](../report/asr4-development.md)。以下命令在项目根目录执行，使用 Python 3.12、可用 CUDA 的 PyTorch 和 `experiments/requirements.txt`。使用同一台设备、同一份词典和已下载的 Whisper 官方多语言权重。所有语音、逐句文本、标注、回放、权重和缓存仅在本机使用。
+从[单人盲标导出](09-asr4-blind.md)继续。结果与局限见[早期开发记录](../report/asr4-development.md)。以下命令在项目根目录执行，使用 Python 3.12、可用 CUDA 的 PyTorch 和 `experiments/requirements.txt`。使用同一台设备、同一份词典和已下载的 Whisper 官方多语言权重。所有语音、逐句文本、标注、回放、权重和缓存仅在本机使用。
 
 ## 1. 确认开发集版本
 
@@ -161,7 +161,7 @@ python -m src.replay "$run\replay-r07"
 python -B outputs/ASR4-Dust2/run.py
 ~~~
 
-所有 `checks` 都为真后，核对 `selected_exports` 的两条路径。确认均为最终版后，给预检命令加上 `--execute` 才会开始。脚本只封存一次标注，复用 Small E 的原始识别结果，分两次加载 Qwen。中断后按[运行说明](../report/README.md)恢复，已完成的阶段会核验后跳过。正式测试只运行一次，保留所有结果。
+所有 `checks` 都为真后，核对 `selected_exports` 的两条路径。确认均为最终版后，给预检命令加上 `--execute` 才会开始。脚本只封存一次标注，复用 Small E 的原始识别结果，分两次加载 Qwen。恢复机制见[运行脚本](../experiments/asr4_test_run.py)，已完成的阶段会核验后跳过。原正式测试已完成并保留所有结果。
 
 主结果见 `runs/test-v1/trio-report/results.md`，原 Whisper 汇总见 `runs/test-v1/report/results.md`。两处都有 CSV 和 JSON。点位 F1、字符错误率、误报、人数与地点同时正确的比例均按同一份有效标注计算。仅提示敌人出现但人数未知的样本参与点位评分，人数留空。真实语音和逐条结果仅留在本地。
 

@@ -1,109 +1,155 @@
-# EchoStrike
+# EchoStrike  CS2 中文战术报点识别与复盘
 
-**English** · [简体中文](README.zh-CN.md)
+EchoStrike 把队内语音、中文字幕和玩家位置放在同一条比赛时间轴上。想复盘一句“A 大两名”时，点击字幕就能回到队员开口前两秒，听原声、看对手的移动轨迹，再核对当时 A 大有几个人。
 
-EchoStrike replays a CS2 Dust II match alongside Mandarin team communications. Select a caption to review the two seconds before a callout, compare the original transcript with its correction, and check how many opponents were alive in the reported area.
+目前仅支持 **CS2 炙热沙城 II（Dust II，沙二）**。录像解析、语音识别和回放都在本机完成。
 
-The viewer runs locally. Its controls and captions are in Chinese. The language links switch this guide.
+[课程报告](report/EchoStrike.md) · [模型与依赖](report/chinese-asr-methods.md) · [导入自己的录像](#导入自己的录像) · [常见问题](#常见问题)
 
-## Try a replay in two commands
+仓库包含网页、识别和训练源码、词典以及[模拟回合](#只有源码时体验模拟回合)。真实比赛、玩家录音、标注、模型权重和本机工具均未上传。首次使用建议先体验模拟回合，只需 Python 3.12。
 
-Run from the repository root in PowerShell with Python 3.12. The synthetic demo uses only the standard library. It includes a 16-second round, scripted captions and two test tones. No CS2 installation, model or GPU is required.
+[目录说明](docs/README.md) · [网页操作](docs/本地使用说明.md) · [开发实验](docs/10-asr4-experiments.md)
 
-~~~powershell
-python -m examples.replay.build_sample outputs/replay-sample --with-audio
-python -m src.replay outputs/replay-sample
-~~~
+## 快速开始
 
-Open [127.0.0.1:8765](http://127.0.0.1:8765/) in Chrome. Click the first caption **A大两名**. The map starts at 4.2 s, the clip starts at 6.0 s and the tone begins at 6.2 s. The demo is intentionally uncalibrated. **未校时** means callout verification is disabled.
+| 你想做什么 | 从哪里开始 | 默认地址 |
+|---|---|---|
+| 拿到源码，第一次打开比赛库 | [创建 Python 虚拟环境](#从源码启动比赛库)，再双击 [启动网页.vbs](启动网页.vbs) | [比赛库 · 8866](http://127.0.0.1:8866/) |
+| 分析新的比赛录像 | 先[配置识别环境](#配置识别环境)，然后在比赛库中选择录像 | [比赛库 · 8866](http://127.0.0.1:8866/) |
+| 只有源码，想先体验回放 | 用 Python 3.12 [生成模拟回合](#只有源码时体验模拟回合) | [样例播放器 · 8765](http://127.0.0.1:8765/) |
 
-Press Ctrl+C in the terminal to stop. To reopen the same replay, run only the second command. Generators require a new output directory to protect previous exports.
+请先克隆或解压整个仓库，在包含 `启动网页.vbs` 的项目根目录打开 PowerShell，运行下文命令。
 
-**To check a known result**, run `python -m src.replay examples/replay` after stopping the first server. The first caption should show two opponents at Long A and a matching count. This fixture contains one frame and no audio, so the two-second range and listening are unavailable.
+## 从源码启动比赛库
 
-| Viewer action | Control |
+使用 Windows x64 和 Python 3.12。没有内置 Python 时，在项目根目录创建一次虚拟环境。
+
+```powershell
+py -3.12 -m venv .venv
+```
+
+如果没有 `py` 命令，确认 `python --version` 显示 3.12 后可以改用 `python -m venv .venv`。创建完成后，双击 `启动网页.vbs` 即可。启动脚本依次查找 `data\local\python\python.exe` 和 `.venv\Scripts\python.exe`，无需手动激活虚拟环境。
+
+**打开空比赛库只需 Python 标准库。** 源码包中没有真实录像和比赛记录，首次打开会显示“还没有比赛”。内置比赛按场次加载，缺少原始录像、校时文件或必要的旧回放存档时会跳过相应场次。自行导入的比赛会保存在本机，重启后仍可查看。
+
+想先看看复盘效果，可以运行[模拟回合](#只有源码时体验模拟回合)。模拟回合用独立的播放器展示，不会自动加入比赛库。
+
+## 配置识别环境
+
+只有分析新录像才需要这一步。当前识别流程使用支持 BF16 的 NVIDIA 显卡。以下命令适用于新建的 `.venv`，按本项目使用的 [PyTorch 2.6.0 CUDA 12.4 版本](https://pytorch.org/get-started/previous-versions/) 安装。已有完整内置环境时请跳过。
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+.\.venv\Scripts\python.exe -m pip install -r experiments\requirements-domain.txt
+```
+
+接着按[模型与工具下载说明](report/chinese-asr-methods.md)准备文件。所有路径均从项目根目录算起，模型在本地加载，不会在上传时自动下载。
+
+| 资源 | 所需文件 |
 |---|---|
-| Play or pause | Space or the central button |
-| Jump 5 seconds or step one frame | Left / Right or comma / period |
-| Jump to the start or end | Home / End |
-| Change speed or mute all voices | 播放速度 / 静音 |
-| Inspect a player, show trails or show regions | Player number / 轨迹 / 区域 |
+| 语音分轨 | 将 `csgove.exe`、`opus.dll`、`tier0.dll`、`vaudio_celt.dll` 放入 `data/local/tools/csgove/` |
+| Whisper | 将 `tiny.pt`、`base.pt`、`small.pt`、`medium.pt`、`large-v3-turbo.pt` 放入 `models/whisper/` |
+| Qwen3-ASR | 在 `models/Qwen3-ASR-0.6B/` 和 `models/Qwen3-ASR-1.7B/` 分别放入对应权重、配置和分词文件，保留原文件名 |
+| SenseVoice | 在 `models/sensevoice-2024/` 中放入 `model.int8.onnx` 和 `tokens.txt` |
+| 本组训练的参数 | 需另行取得 `models/domain/profile.json` 和配套的 10 个 `.safetensors` 文件。公开仓库和第三方模型均不含本组参数，缺少这些文件时可使用模拟回合和比赛库，无法直接完成新录像的多模型识别 |
 
-## Replay your own match
+安装完依赖后，如果比赛库已经在运行，可从网页“使用说明”中退出本地服务再重新启动。也可以访问 [资源检查](http://127.0.0.1:8866/api/resources) 查看缺项。返回 `{"missing":[]}` 表示所需文件和 Python 模块已找到。模型摘要和显卡能力在实际识别时继续校验。
 
-Use a Dust II `.dem` or a ZIP containing one DEMO that you have permission to process. Keep recordings, raw transcripts, coordinates and identity mappings private. This example uses a local directory outside the repository. Adjust the input path to your machine.
+## 打开本机网页
 
-~~~powershell
-$env:PYTHONUTF8 = '1'
-python -m venv .venv
-$py = '.\.venv\Scripts\python.exe'
-& $py -m pip install -r requirements-replay.txt
-$private = Join-Path $env:LOCALAPPDATA 'EchoStrike'
-$demo = Join-Path $private 'match.dem'
-$replay = Join-Path $private 'm01'
-& $py -m src.demo_parser $demo --match-id m01 --output $replay
-& $py -m src.replay $replay
-~~~
+将完整目录解压到当前用户可写的位置，保留文件夹结构。用普通用户双击 `启动网页.vbs`，浏览器会打开比赛库。脚本从自身所在的文件夹查找 Python，换盘符后也无需修改路径。再次双击会复用已启动的服务。已有回放可以直接观看，无需重新加载识别模型。若系统限制 VBS，见[备用启动方法](#双击-vbs-没有打开网页怎么办)。
 
-The parser writes `match.json`, `states.jsonl`, `checks.json` and a private roster. The map works without audio. Stop the viewer before continuing in the same PowerShell session.
+### 从一句报点开始复盘
 
-## Add Mandarin speech recognition
+导入自己的录像后，点击比赛右侧的 **进入复盘**，或点击各回合报点分布中的竖条跳到对应回合。
 
-Install the appropriate PyTorch 2.6.0 build for your CPU or GPU, then install the ASR dependencies. Prepare a trusted multilingual Whisper checkpoint at `$private\models\small.pt`. For audio embedded in the DEMO, unpack [csgo-voice-extractor v3.1.7](https://github.com/akiver/csgo-voice-extractor/releases/tag/v3.1.7) to `$private\tools` with its codec libraries.
+在回放页点 **报点提醒** 筛选语音，打开 **原文** 查看修正前的转写。点击一条字幕，播放器从开口前两秒开始播放，最早回到本回合起点。打开 **轨迹** 或 **区域** 可以查看近期走位和点位边界。开启 **连播** 后，当前回合播放结束会自动进入下一回合。
 
-**Timing matters.** DEMO exports start unverified. For verified counts, measure four corresponding events on the recording and replay timelines and save the result of [calibrate_sync](docs/09-replay-verification.md#校时) as `match.json`’s `sync` field **before** ASR export. If you use the linked calibration example, pass its new file to ASR with `--match "$replay\match-synced.json"` instead of the original manifest below. Without anchors you can still replay captions. Never mark a real match verified by hand.
+常用快捷键为 `空格` 播放或暂停、`←` / `→` 跳转 5 秒、`,` / `.` 逐帧查看、`N` 跳到下一条报点、`M` 静音或恢复原声。
 
-~~~powershell
-& $py -m pip install -r requirements-asr.txt
-$voice = Join-Path $private 'm01-alpha-r01'
-& $py -m src.asr --match "$replay\match.json" --team alpha --round 1 `
-  --demo $demo --roster "$replay\private\roster.json" `
-  --extractor "$private\tools\csgove.exe" --model "$private\models\small.pt" `
-  --map-prompt --correct --calls --output $voice
-if ($LASTEXITCODE -ne 0) { throw 'ASR export failed' }
-Copy-Item -LiteralPath "$replay\states.jsonl" -Destination $voice
-& $py -m src.replay $voice
-~~~
+系统保留队员的原始报数，另列地图上的人数。对手坐标不参与选择转写结果。
 
-The ASR export contains its own match manifest, captions and audio. Copying the states from the **same match** completes the viewer directory. Only the selected team and round have speech. For pre-extracted full-length WAV tracks named by alias, replace the three input options `--demo`, `--roster` and `--extractor` with `--tracks "$private\tracks"`. Preserve silence. Add `--device cpu` to force CPU decoding.
+## 导入自己的录像
 
-## Interpret results
+选择或拖入文件时，网页会先检查本机资源。如果缺少模型、分轨工具或 Python 模块，导入区下方会列出缺项，录像不会上传。补齐资源后重新选择文件即可。已有回放仍可查看。
 
-The viewer counts living opponents at the latest valid frame at or before speech onset. It reports the minimum and maximum separately over the preceding two seconds. A missing window can still leave a valid current count. An unknown onset, ambiguous boundary, absent player or unverified timing can prevent a verdict.
+1. 在比赛库首页点击 **选择文件**，或将一份有权处理的录像拖入上传区。支持单个 `.dem` 文件，或恰好包含一份 `.dem` 的未加密常规 `.zip`。上传文件不超过 **1 GiB**，ZIP 内的录像解压后不超过 **2 GiB**。
+2. 地图准备好后，点击 **进入复盘** 即可查看整场比赛。后台会为双方玩家提取音轨。切片完成后可以先听原声，字幕和报点随识别进度更新。
+3. 切换到尚未识别的回合，播放器会优先安排该回合。若页面显示 **优先识别**，也可以手动点击。正在处理的回合会先完成。
+4. 需要暂停后台识别时，点击 **暂停识别**。程序会完成当前批次，地图解析和语音分轨仍会继续。点击 **继续识别** 可恢复处理。
 
-The [shared Dust II dictionary](data/dictionaries/de_dust2/locations.json) has 29 locations in v1.3. Nine have mapped regions. A player outside all named areas can still be excluded from a known target using XYZ. Unmapped targets remain unknown.
+比赛库按解压后的录像内容去重。再次上传同一场比赛时，即使改过文件名或重新压缩，程序也会直接打开已有记录，无需重新识别。
 
-An enemy call with no exact count means **at least one**. Replay checks this lower bound separately. See the [ASR-4 experiment guide](docs/10-asr4-experiments.md) and [development results](report/asr4-development.md).
+### 需要等多久
 
-The [English report](report/EchoStrike.md) covers the system, development evaluation and limitations. See the [report build and evaluation guide](report/README.md) for the PDF and the separate held-out procedure.
+在 RTX 4060 Laptop GPU 上，从空库重新导入第三场比赛（18 回合、318 段语音）时，录像登记后约 **1 分 26 秒** 可听原声，约 **4 分 17 秒** 可查看优先处理的第 10 回合字幕，约 **60 分 30 秒** 完成整场识别。这是项目已有的一次实测记录，实际用时会受语音量、硬件和其他任务影响。已完成的比赛可直接打开，无需再次识别。
 
-## Troubleshooting
+### 保存与退出
 
-| Symptom | What to check |
+- 结果按回合自动保存在 `outputs/studio/matches/`。每场比赛的 `audio/` 存放原声，`parts/` 存放逐回合切片信息与识别结果。
+- **关闭浏览器不会停止后台任务。** 要结束服务，在比赛库首页选择 **使用说明 → 退出本地服务 → 确认退出**。若有任务，先暂停识别，等待上传、分轨及当前批次结束。
+- 重启后已保存的回合、暂停状态和优先回合会保留。若准备阶段意外中断，重启后可能需要重新分轨。识别中断时，尚未保存的回合会重新计算。
+
+## 只有源码时体验模拟回合
+
+使用 Python 3.12，在包含本 README 的项目根目录打开 PowerShell。以下示例只用 Python 标准库，无需安装 CS2、下载模型或配置显卡。
+
+```powershell
+py -3.12 -B -m examples.replay.build_sample outputs/replay-sample --with-audio
+py -3.12 -B -m src.multiasr.review outputs/replay-sample
+```
+
+打开 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)，点击第一条字幕 **A大两名**。回放应从第 4.2 秒开始，第 6.2 秒响起测试音。这个 16 秒的样例使用虚构轨迹、两条预设字幕和测试音，不运行语音识别。默认显示“未校时”，缺少本地底图时可查看区域轮廓。
+
+按 `Ctrl+C` 停止样例服务。生成命令要求使用新目录，**再次观看只需运行第二条命令**。若 8765 被占用，在第二条命令末尾加 `--port 8766`，然后打开终端打印的地址。
+
+## 本机运行条件与数据存放位置
+
+本机完整版使用 Windows x64、项目内的 Python 3.12 和 PyTorch 2.6.0+cu124。对新录像进行多模型识别，需要支持 BF16 的 NVIDIA CUDA 显卡及兼容驱动。分轨时会临时占用数 GiB 磁盘空间。
+
+| 路径 | 内容 |
 |---|---|
-| Port in use | Append `--port 8766` to the viewer command and open [port 8766](http://127.0.0.1:8766/). |
-| 缺少音频 or 无法试听 | Check the clip path relative to the replay directory, the mute button and browser audio permissions. |
-| No captions | Select the exported round and check that `utterances.jsonl` is beside `match.json` and `states.jsonl`. |
-| Model fails to load | Compare `Get-FileHash "$private\models\small.pt" -Algorithm SHA256` with the trusted publisher’s checksum. Replace incomplete weights before retrying in a new output directory. |
-| Output directory exists | Reuse it with the viewer or choose a new name for the next export. |
+| `data/local/python/` 或 `.venv/` | 网页服务、地图处理和识别进程使用同一套 Python 环境 |
+| `data/local/demos/`、`data/local/calibration/`、`data/local/replay/` | 内置比赛的原始录像、校时记录和回放存档，导入自己的录像时无需准备 |
+| `outputs/studio/matches/` | 本机比赛库，包括自行导入的比赛、地图状态、回合切片和识别结果 |
+| `frontend/dust2-overview.png` | 已标定的沙二底图。缺少时使用区域轮廓展示位置 |
 
-## Run tests
+迁移完整运行环境时，请保留项目的相对目录结构。源码版的 `.venv` 应在目标电脑上重新创建。
 
-The first command exercises the viewer and verification code without external packages. The full Python suite also includes the parser, ASR and experiment tests.
+网页只监听本机地址 `127.0.0.1`。录像、原声和字幕会保存在项目目录中。若目录位于 OneDrive 等同步位置，请核对同步设置。分享源码前请排除真实比赛数据、音频、身份映射、个人环境和运行日志。
 
-~~~powershell
-python -m unittest tests.test_replay tests.test_verification
-$py = '.\.venv\Scripts\python.exe'
-& $py -m pip install -r requirements-replay.txt -r experiments/requirements.txt pytest
-& $py -m pytest -q
-~~~
+## 常见问题
 
-Optional browser regression test with Node.js 22 and Chrome installed, using the local Python on your PATH.
+### 双击 VBS 没有打开网页怎么办？
 
-~~~powershell
-npm install --prefix outputs/browser-tests playwright-core
-$env:NODE_PATH = (Resolve-Path outputs/browser-tests/node_modules).Path
-node tests/browser_replay.cjs
-~~~
+先试一下页面顶部对应的本机网址。如果能打开，服务已经启动。VBS 会等本机服务就绪，再由 Windows 打开浏览器。若系统限制 VBS 或浏览器显示白屏，在解压后的项目根目录打开普通 PowerShell，按使用的环境选择一条命令。
 
-[Data contracts](docs/03-interfaces.md) · [DEMO export](docs/06-demo-parser.md) · [Speech pipeline](docs/05-asr-baseline.md) · [Map controls](docs/07-replay.md) · [Callout verification](docs/09-replay-verification.md)
+```powershell
+.\data\local\python\python.exe -B -X utf8 -m studio --ensure   # 内置 Python
+.\.venv\Scripts\python.exe -B -X utf8 -m studio --ensure        # 源码版虚拟环境
+```
+
+看到网址后，在自己平时使用的浏览器里打开该地址。使用 `--ensure` 后服务在后台运行，可以关闭终端。若 8866 被其他程序占用，在命令末尾加 `--port 8867`。启动日志位于 `outputs/studio/server.log`。
+
+### 能看到地图，为什么没有字幕？
+
+先看回合状态。等待分轨、等待识别时，地图已经可以播放。显示“已暂停”时点击 **继续识别**。缺失音轨或未检测到发言的回合没有对应字幕。处理失败时可点 **重试**，详情见相应库下的 `server.log`。
+
+### “未校时”是否意味着报点错误？
+
+新录像会尝试自动对齐语音与比赛时间。证据不足时，仍可听原声和查看字幕，系统暂不判定现场人数。无法核对与区域内有 0 人含义不同。
+
+### 比赛库和回放页的报点数为什么不同？
+
+比赛库按位置计数，一句话报告两处地点会计两处。回放页按含提醒的语音段计数，也包含移动方向等信息。
+
+## 源码与实验结果
+
+| 模块 | 代码入口 |
+|---|---|
+| 本地网页、导入与任务管理 | [网页入口](studio/__main__.py) · [上传校验](studio/ingest.py) · [比赛库与队列](studio/library.py) · [页面资源](studio/static/) |
+| 录像解析与语音处理 | [整场准备](studio/prepare.py) · [录像解析](src/demo_parser/) · [语音切分](src/audio/segments.py) |
+| 模型推理与地图核对 | [识别进程](studio/worker.py) · [多模型选择](src/multiasr/recognize.py) · [复盘核对](src/multiasr/review.py) · [地图词典](data/dictionaries/) |
+| 训练与评估 | [领域适配训练](experiments/fit_callouts.py) · [帧级分类器](experiments/callout_fit_frames.py) · [报点评分](src/multiasr/clip_metrics.py) |
+
+整段报点正确率要求一句话中所有地点、出现次数及对应人数均与参考一致。三场开发数据中完整识别 **262/279 段（93.91%）**，非报点误报 **4/697 段（0.57%）**。另一次留出验证为 **31/50 段（62.00%）**。根据错例调整后，在同一批录音上达到 47/50，该结果不能代表新队伍的识别表现。逐字转写、报点提取和地图核对的评价方法见[课程报告](report/EchoStrike.md)第 4 章。

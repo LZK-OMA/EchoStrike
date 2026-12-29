@@ -6,7 +6,7 @@ const { spawn } = require("node:child_process");
 const { once } = require("node:events");
 const { chromium } = require("playwright-core");
 
-const root = path.resolve(__dirname, "..");
+const root = path.resolve(__dirname, "../..");
 const prepare = String.raw`
 import json, sys, tempfile, threading, wave
 from pathlib import Path
@@ -71,7 +71,7 @@ async function main() {
     assert.match(result, /A大.*报 2 人，人数不一致/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
       document.querySelector(".transport").getBoundingClientRect().bottom <= innerHeight));
-    const file = path.join(__dirname, "figures", "replay-zh.png");
+    const file = path.join(root, "report", "figures", "replay-zh.png");
     await page.screenshot({ path: file });
     console.log(result, file);
   } finally {

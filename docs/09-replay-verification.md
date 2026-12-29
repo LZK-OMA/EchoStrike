@@ -14,7 +14,7 @@ python -B -m examples.replay.build_sample outputs/replay-sample --with-audio
 python -B -m src.multiasr.review outputs/replay-sample
 ```
 
-浏览器打开[本机播放器](http://127.0.0.1:8765/)。点选第一条字幕，画面回到第 4.2 秒，测试音在第 6.2 秒响起。样例保留未校时状态，提示“无法验证”符合预期。按 Ctrl+C 停止服务。已有回放可把最后一行的目录换成自己的回放目录。新录像的解析、分轨和导出见[运行指南](../README.zh-CN.md)。
+浏览器打开[本机播放器](http://127.0.0.1:8765/)。点选第一条字幕，画面回到第 4.2 秒，测试音在第 6.2 秒响起。样例保留未校时状态，提示“无法验证”符合预期。按 Ctrl+C 停止服务。已有回放可把最后一行的目录换成自己的回放目录。新录像的解析、分轨和导出见[运行指南](archive/command-line.md)。
 
 - **跳转与复听**　点击字幕从 `max(回合起点, onset_ms - 2000)` 开始回看，片段按 `start_ms` 播放。缺失开口时间时，从片段起点播放，保留字幕并跳过地图核对。播放器不会再次叠加 `sync.offset_ms`。音频缺失时，界面提示无法试听。
 - **多人同时说话**　各人分轨按时间轴同时播放。自动播放和拖动时优先呈现报点与方向，其次为伤害提示。手选字幕后，画面保留该句的核对内容直到片段结束。拖动、换回合会清除选择。
@@ -118,7 +118,7 @@ python -B -m src.multiasr.review outputs/replay-sample
 
 将四个测量对象直接写成 JSON 数组，存为私有目录中的 `anchors.json`。如果已经填写了多模型模板，请只取其中的 `anchors` 数组。
 
-以下 PowerShell 命令沿用 [运行指南](../README.zh-CN.md) 中的路径变量。它会生成新的清单，原始清单保持不变。
+以下 PowerShell 命令沿用 [运行指南](archive/command-line.md) 中的路径变量。它会生成新的清单，原始清单保持不变。
 
 ```powershell
 @'
@@ -147,7 +147,7 @@ with (folder / "match-synced.json").open("x", encoding="utf-8") as out:
 
 播放器的原声和字幕都使用导出时间，两者对上不能证明地图时钟正确。多模型入口还支持独立解码录像内的 Opus 语音，用波形定位同一个发音，再从它所在的游戏 tick 读取录像时间。界面显示“DEMO 校时”。这个检查只覆盖离线录像的状态时钟，不能衡量游戏客户端、耳机或声卡的延迟。
 
-在已有 DEMO 解析环境中增加可选依赖 `av==19.1.0`。下列示例假设已按[运行指南](../README.zh-CN.md)配置多模型环境、`$py`、`$demo` 和 `$private`，并已备好四段参考音频。比赛编号须与模板一致，回合号需按实际录像选择，每次使用新的输出路径。
+在已有 DEMO 解析环境中增加可选依赖 `av==19.1.0`。下列示例假设已按[运行指南](archive/command-line.md)配置多模型环境、`$py`、`$demo` 和 `$private`，并已备好四段参考音频。比赛编号须与模板一致，回合号需按实际录像选择，每次使用新的输出路径。
 
 ```powershell
 & $py -B -m src.multiasr.clock_check $demo $private --output "$private/demo-clock.json"

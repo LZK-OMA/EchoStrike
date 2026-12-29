@@ -1,221 +1,247 @@
-# EchoStrike
+# EchoStrike 中文战术报点识别与比赛复盘系统
 
-## Recognizing Mandarin team callouts in a Counter-Strike 2 replay
+**语音识别课程项目报告**　｜　LZK-OMA、0Oqg　｜　2026 年 12 月 29 日
 
-**Can a replay tool locate an enemy report without confusing it with a teammate's plan?** A call such as “A大两名” (two enemies at Long A) contains a map location and a count. “我去A大” (I am going to Long A) names the same place but describes a friendly move. A keyword search would flag both.
+## 1　问题描述
 
-We built an offline tool for Dust II. It extracts a player's voice, transcribes each clip, identifies enemy reports and links them to a replay timeline. A reviewer can listen to the original audio and inspect the player positions before a call. The tool separates two questions. Did the recognizer preserve the report? Did the report agree with the game state?
+游戏中一名队员喊出“A 大两名”，复盘时却发现 A 大没有对手。系统可能听错了人数，也可能听得完全正确，而队员说的是几秒前的情况。要分清这两种情况，复盘者需要同时找到原声、发言时刻和地图上的玩家位置。
 
-![Development sample, location hits and joint hits](figures/overview.svg)
+在《反恐精英 2》（CS2）中，队员用很短的语音传递对手的位置、人数和动向，这类交流称为**报点**。以炙热沙城 II（Dust II，简称沙二）为例，“B1”中的“1”是地名的一部分，“B 过了一个”中的“一个”才表示人数。把“B 再去一个”当成敌情，还会把己方的调动指令画到地图上。
 
-### Main finding
+我们希望复盘者从一份比赛录像出发，就能完成三件事。
 
-On 396 accepted clips from one match, the selected Whisper small configuration found **18 of 91** reported locations. The unprompted baseline found two. The system produced no false alarms in 313 clips without reports, but missed 73 locations. It can help a reviewer navigate a match. It cannot support a complete account of what the team knew.
+1. **找到关键交流。** 按比赛和回合浏览地图，从全部语音中筛选敌情提醒，点击字幕回听前后语境。
+2. **看清队员说了什么。** 将一句话拆成带有人数、位置或移动方向的记录，保留未说清的人数，区分敌情、提问和队友指令。
+3. **核对当时的局势。** 对照开口时刻和此前两秒内的比赛画面。资料不足时明确提示无法核对。
 
-A second pass used the same parser on human transcripts. It recovered 49 of the 73 missing locations. The 24 remaining misses indicate a separate limit in how short, contextual warnings are interpreted.
+![模拟回合中开口时刻、录音片段与回放起点的关系](figures/time-zh.svg)
 
-> **Evaluation status**
->
-> Development results only. We fixed the recognition settings before blind annotation of the 221 held-out clips. The real match lacks verified clock alignment. All demonstrations of an enemy-count verdict use a synthetic scene.
+*图 1　模拟语音文件从第 6.0 秒开始，有效发声从第 6.2 秒开始。点击字幕后从第 4.2 秒回放，让复盘者先看到开口前的局势。*
 
-<!-- page -->
+我们把目标定为**至少 85% 的报点语音能完整识别所有地点和对应人数**。三场开发回查答对 262/279 段（93.91%）。在 05 批次转为开发数据前，系统只答对 31/50 段（62.00%）。现有证据支持系统在已分析的比赛中辅助复盘，尚不足以证明其面对新队伍也能达到 85%。
 
-## From a match recording to a reviewable claim
+## 2　相关方法综述
 
-A single demo file supplies two streams. They share anonymous player IDs and a timeline. The recognizer never sees an opponent's position, a reference transcript or a target count. Replay verification starts after the prediction is complete.
+### 2.1　从比赛画面到队内交流
 
-![Two streams join only in the local replay viewer](figures/pipeline.svg)
+复盘一条报点，可以从画面、语音或两者的关系入手。以“中门两个”为例，轨迹回放能数出中门附近有几名对手，语音转写能记录队员说了什么。要判断信息在传到队友时是否仍然有效，还需要把说话时刻与前后的玩家位置对应起来。
 
-*Figure 1. The upper path produces captions and structured claims. The lower path supplies a separate record of the game. Only the viewer joins them.*
+单独检索字幕也有局限。“中门两个”和“你们两个去看中门”都包含同一地名和数字，只有前一句明确报告敌情。因此程序需要判断发言意图，并把每个人数绑定到它修饰的地点。
 
-### Why these methods
+### 2.2　几种识别方法的取舍
 
-**Speech recognition.** [Radford et al. (ICML 2023)](https://proceedings.mlr.press/v202/radford23a.html) studied transfer from multilingual, weakly supervised training. We used three released Whisper checkpoints without training on player recordings. One-syllable names and English letters embedded in Mandarin make this a demanding use of a general recognizer.
-
-**Context.** [Sun et al. (Interspeech 2023)](https://www.isca-archive.org/interspeech_2023/sun23e_interspeech.html) investigated learned contextual biasing for infrequent words. Our simpler intervention supplies 29 canonical names at inference time. The [Whisper prompting guide](https://developers.openai.com/cookbook/examples/whisper_prompting_guide) illustrates how spelling cues can influence output. The list is identical for every clip. It carries no indication of which names were actually spoken.
-
-**Phonetic correction.** [Cheng et al. (ACL 2020)](https://aclanthology.org/2020.acl-main.81/) combined sound and character-shape similarity in SpellGCN. Here a small dictionary makes it practical to inspect each proposed substitution. We use a weighted syllable distance and a second-choice margin. A close pronunciation alone cannot establish enemy intent.
-
-<!-- page -->
-
-## How the system interprets a call
-
-### Preserve timing and speaker identity
-
-The extractor retains silence on separate player tracks. We measure energy in 20 ms frames on the original timeline. A clip needs seven active frames above an RMS threshold of 0.003. A gap over 500 ms splits activity. Padding adds up to 200 ms before speech and 220 ms after it, clipped to the round. Audio is converted to mono at 16 kHz. The first active frame estimates speech onset.
-
-### Correct conservatively
-
-The parser locates complete report phrases and excludes common questions, negations and friendly commands. Candidate names are compared against distinct map locations in pinyin. A replacement requires a normalized distance of at most 0.18 and a lead of at least 0.10 over the next location. The system retains the original text, selected text and decision trace. A reviewer can inspect the change.
-
-| Constructed utterance | English meaning | Structured interpretation |
+| 方法 | 基本做法 | 在沙二复盘中的表现与限制 |
 |---|---|---|
-| A大两名 | Two at Long A | Long A, exactly 2 |
-| 小道来了 | Enemies arriving at Short A | Short A, at least 1 |
-| 沙地一把狙 | Enemy sniper at Sand | Sand, at least 1 |
-| B1有人 | Someone at B1 | B1, at least 1 |
-| 我去中门 | I am going to Mid Doors | Friendly move, no claim |
-| A大有人吗 | Anyone at Long A? | Question, no claim |
+| 通用语音转写 | 将录音直接转为文字，随后搜索地点 | 便于查看整句。极短语音和中英混读时，字母 B 可能被听成“别” |
+| 地图提示与拼音纠错 | 在识别前提供点位词表，在识别后比较读音 | 能找回部分地名，过强的提示也可能让模型重复词表 |
+| 多模型整句选择 | 对同一段语音生成几个候选，选出证据较充分的一句 | 能利用模型之间的差异，但一句话的前后两处地点可能分别只被不同候选听清 |
+| 分句复听与上下文解析 | 先按停顿复听局部，再结合整句的主语、动作和阵营判断 | 可以区分连报与调人指令，代价是增加推理时间和规则维护工作 |
 
-*Table 1. Team-specific interpretations. The numeral in B1 belongs to the name. A weapon classifier does not establish an exact player count.*
+*表 1　本项目从单模型基线到多路识别与语义解析所比较的方法。*
 
-### Connect each claim to the replay
+另一种思路是直接从语音预测发言意图、地点和人数。这种方法需要覆盖否定、撤回、指令和多地点的语义标注。考虑到现有数据量有限，且复盘者还需要查看原话，我们采用先转写、再解析的流程，没有单独训练端到端的语义预测模型。
 
-The verifier uses the last valid frame at or before onset. It counts distinct living opponents in the named region and separately reports the minimum and maximum over the previous two seconds. A stale frame, uncertain boundary, unknown team or unverified clock can prevent a verdict. Missing history can leave the range unknown while a reliable current frame still supports the current count.
+### 2.3　早期对照如何影响方案选择
 
-The shared map dictionary has 29 locations. Nine have calibrated geometry. The remaining 20 can be scored against speech labels, but the viewer cannot verify their spatial claims. It does not silently substitute a nearby area.
+在第一场早期开发数据中，我们用 396 段可计分语音比较了不同方法，当时的参考共有 91 处敌情地点。Whisper small 直接转写只命中 2 处，加入地图提示后命中 17 处，但字错率从 70.84% 升到 101.38%。原因是部分短录音触发了长串复读，额外插入的字也计入错误。
 
-<!-- page -->
+在地图提示和拼音纠错的基础上，对异常长的输出做一次无提示重试，地点命中数达到 18 处，字错率降至 50.02%。进一步在两种规模的 Qwen3-ASR 与 Whisper 候选之间选择整句，命中 40 处，字错率降至 31.24%。仍然漏掉的 51 处让我们把后续开发重点放在极短语音和长句中容易被忽略的局部报点上。
 
-## A correct transcript can describe a false report
+这组早期对照按地点计数，使用当时的标注约定。第 4 节的主实验按完整语音段评分，两组结果不能直接相减。
 
-The following controlled example makes that distinction visible. The fixture contains ten simulated players and synthetic tones. We inserted a homophone into a staged caption, ran the project corrector and parser, and used the fixture's known timing. Whisper did not produce this example.
+## 3　程序结构、流程与功能
 
-![Synthetic replay with a corrected call and a mismatching player count](figures/replay-synthetic.png)
+### 3.1　从上传录像到随时复盘
 
-*Figure 2. At 6.2 seconds, the active caption changes from “诶大两名” (a phonetic misspelling) to “A大两名” (two at Long A). The highlighted report says two opponents. The simulated region contains zero at onset and zero throughout the two-second lookback.*
+用户在本机浏览器中导入一份含语音的沙二比赛录像，或只包含一份录像的 ZIP 文件。系统以整场比赛为单位保存结果。用户在同一场比赛中切换所有回合，无需理解实验时的批次划分。
 
-**Read the display.** The map between the two team rosters shows anonymous positions. The active row below the map retains the raw and corrected captions. The verdict underneath compares the claim with the scene. In this example the location and count disagree with the simulated positions even though the intended words were recovered correctly.
+比赛库中的柱形条按回合显示报点分布，点击一根柱形条可以直接打开相应回合。
 
-**Real-match check.** A separate local playback test loaded 20 captions and 726 frames from development round 7. The viewer played the clip but withheld the spatial verdict because synchronization was unverified. Confirming the recording clock requires independently paired events. We do not report a real-match tactical accuracy.
+| 处理阶段 | 程序的工作 | 用户何时能看到结果 |
+|---|---|---|
+| 导入与登记 | 校验文件，按录像内容去重，为每场比赛分配独立目录 | 录入后即可查看进度。重复导入会定位到已有记录 |
+| 整场解析 | 用 demoparser2 读取回合、阵营、坐标和存活状态，提取烟雾事件 | 地图数据就绪后先开放回放，可以切换回合 |
+| 分轨与切片 | 对两队一起调用分轨程序，按玩家导出音轨，再用语音活动检测找出发声区间 | 切片就绪后可听原声，尚未识别的片段显示等待状态 |
+| 后台识别 | 按回合批量运行语音模型，复听短句，解析地名、人数和动向 | 每完成一个回合就更新字幕和提醒，用户可优先选择所需回合 |
+| 保存与复看 | 保存语音、时间轴、回合预测和任务状态 | 重启后可继续未完成的任务，也能直接查看已完成的结果 |
 
-<!-- page -->
+*表 2　用户在各处理阶段可以使用的功能。*
 
-## Evaluation design
+程序由本地网页服务管理比赛库和任务队列，另用后台进程进行模型推理。网页逐步读取新结果，地图播放无需等待整场识别。用户暂停识别时，程序先完成正在处理的批次。已保存的回合可以复用，尚未写入的部分需要重新计算。
 
-### Keep complete rounds together
+### 3.2　如何对齐声音与画面
 
-We reserved every third round for testing. The other rounds supplied development material, with one exposed pilot round kept separate. The split keeps nearby speech within its round. Players, microphones and team vocabulary can recur across both partitions because only one match was available.
+![录像状态与队内语音分别处理，再按开口时间核对](figures/workflow-zh.svg)
 
-| Partition | Rounds | Clips | Use |
-|---|---:|---:|---|
-| Exposed pilot | 1 | 17 | Early design, outside scored data |
-| Development | 15 | 435 | Selection and error analysis |
-| Held out | 8 | 221 | Pending blind annotation |
-| Total | 24 | 673 | One match, ten speakers |
+*图 2　语音处理得到报点，录像解析得到玩家状态。系统按照说话人的匿名编号、回合和实际开口时刻关联两路数据。*
 
-One person transcribed the clips without viewing model text or enemy positions. Review retained 396 clips (514.826 seconds), left 27 unresolved and excluded 12. No inter-annotator agreement was measured. Of the accepted clips, 136 were shorter than one second and 97 had estimated teammate overlap.
+每段语音同时记录文件起点、有效开口时刻和结束时刻。这样既能在开口前留出一小段原声，又能用实际发言时间定位画面。阵营按回合读取，换边后同步改变敌我关系。
 
-A location was mentioned in 226 accepted clips. Only 83 contained positive enemy reports. Those clips supplied 91 locations, including 39 with an exact count and 52 with a lower bound. The remaining 313 clips test for false alarms. These include 143 clips that name a location without making an enemy claim.
+三场已知录像使用按文件摘要匹配的实测校时记录。对没有匹配记录的新录像，系统尝试在四个不同回合中独立解码语音数据，与提取出的音轨对齐，用三个点估计偏移，用第四个点复核。证据不足时仍可查看地图、原声和字幕，现场人数标为无法核对。该方法只能校准录像内的两套时间，无法测量玩家实际听到声音的时刻。
 
-### What each metric counts
+### 3.3　识别短句与拆解长句
 
-- **Location F1** matches location IDs one-to-one within each clip. We pool true positives (TP), false positives (FP) and misses (FN). F1 equals 2TP divided by (2TP + FP + FN).
-- **False-alarm rate** counts negative clips with any predicted report. **Joint accuracy** counts exact location and number pairs out of 39 numbered reports. Missing a numbered report counts as an error.
-- **Character error rate (CER)** divides total substitutions, insertions and deletions by the 2,311 reference characters. We normalize script, case and Unicode width and remove punctuation and spaces. Large insertions can take CER above 100%.
-- **Real-time factor (RTF)** divides timed processing by 556.998 seconds of input. We time all 435 clips, including empty outputs, and exclude model loading, warm-up and file I/O.
+**整句转写。** Qwen3-ASR 0.6B、1.7B 和 Whisper 提供候选文本。程序使用地图词表和队内叫法引导转写。当提示引起异常复读时，再做无提示识别。程序保留原始转写，使复盘者可以查看修正前的结果。
 
-<!-- page -->
+**领域适配。** 我们在两个 Qwen3-ASR 解码器上使用低秩适配（LoRA），冻结原权重，在注意力的查询和值投影中训练秩为 8 的低秩分支。另一条路径从 SenseVoice 和 Qwen3-ASR 1.7B 取得逐帧特征，训练音节识别和辅助分类器。连接时序分类（CTC）可以在没有逐帧人工标注的情况下学习音节序列。训练损失由 CTC 损失、0.36 倍的敌情分类损失和 0.18 倍的人数分类损失组成。辅助分数不能单独决定人数。
 
-## Prompting improved recall at a cost
+**局部复听。** 对长约 0.3 至 1.6 秒且已有地名发音依据的短句，程序用 1.1 倍速复听。同一个模型的两种语速只算一个来源。对 1 至 9 秒的语音，程序寻找两侧有人声、持续至少 70 毫秒的低能量区间，最多分成四段复听。找到候选地名后再检查整句话，排除提问、撤回和调人指令。
 
-We used Mandarin decoding at temperature zero, no previous text, FP16, batch size one and one timed pass after warm-up on an RTX 4060 Laptop GPU. A is plain decoding. B adds the map prompt. C corrects A and D corrects B. E uses D with one unprompted retry if the prompted text exceeds the larger of 24 alphanumeric characters or 12 per second. We explored E after observing repetition on development data.
+**语义解析。** 一句话可能同时给出地点、人数、声音及移动方向。同一批人从大范围说到具体位置时只保留具体点。明确分开报告两处敌情时，分别记录各自的人数。下表使用构造句说明本组的解释约定。
 
-| Model | Group | TP / FN | F1 | Exact / 39 | Edits | CER | RTF |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Small | A | 2 / 89 | 4.30% | 1 | 1,637 | 70.84% | 0.423 |
-| Small | B | 17 / 74 | 31.48% | 14 | 2,343 | 101.38% | 0.355 |
-| Small | C | 5 / 86 | 10.42% | 4 | 1,637 | 70.84% | 0.423 |
-| Small | D | 18 / 73 | 33.03% | 15 | 2,343 | 101.38% | 0.356 |
-| Small | E | 18 / 73 | 33.03% | 15 | 1,156 | 50.02% | 0.476 |
-| Medium | A | 2 / 89 | 4.30% | 1 | 1,509 | 65.30% | 0.648 |
-| Medium | C | 7 / 84 | 14.29% | 5 | 1,506 | 65.17% | 0.648 |
-| Turbo | A | 2 / 89 | 4.30% | 1 | 1,421 | 61.49% | 0.245 |
-| Turbo | B | 10 / 81 | 19.80% | 7 | 5,085 | 220.03% | 0.357 |
-| Turbo | C | 4 / 87 | 8.42% | 3 | 1,420 | 61.45% | 0.245 |
-| Turbo | D | 12 / 79 | 23.30% | 9 | 5,085 | 220.03% | 0.357 |
-| Turbo | E | 12 / 79 | 23.30% | 9 | 1,333 | 57.68% | N/A |
+| 语音示例 | 保留的信息 | 容易出错的地方 |
+|---|---|---|
+| “B 一狙，B 再去一个，A 门压了” | B1 有持狙对手，A 门有对手前压，两处总人数未知 | “一”属于楼层，“再去一个”是给队友的指令 |
+| “中路狙，B 通” | 中路至少有一名持狙对手，B 通也有敌情，确切人数未知 | 停顿后的地点可能是另一条简短提醒 |
+| “小道有脚步” | A 小有脚步，人数未知 | 无法从脚步的次数推出人数 |
+| “B 过了一个” | 1 人向 B 移动 | 移动方向不能证明已经进入 B 包点 |
+| “警家一个，小道一……” | 能确认末尾为“一”时，两处各记 1 人 | 句尾截断容易丢失第二个人数 |
 
-*Table 2. Independent clips. Every row had zero false positive locations and zero false alarms in 313 negative clips. Turbo denotes large-v3-turbo. Its E result uses cached selection without a direct timing pass.*
+*表 3　构造示例用于说明解析规则，不纳入实录成绩。门口、车位等相对称呼还会参考说话人位置。*
 
-### What changed for Small
+### 3.4　点击字幕后如何核对现场
 
-The prompt increased the number of recovered locations by 15 but raised CER by 30.55 percentage points. Correction added one more hit. The retry in E reduced CER from 101.38% to 50.02% while retaining all 18 hits. Six of 435 clips triggered a retry. Direct decoding matched all 435 cached selections.
+图 1 的[模拟回合](../README.md#只有源码时体验模拟回合)使用虚构的玩家轨迹、两条预设字幕和合成测试音。以下以完成校时后的人数核对为例。
 
-Small E used 1,098 MiB of peak allocated GPU memory. It processed 557 seconds of audio in about 265 seconds after 2.54 seconds of loading. Turbo A ran faster at 0.245 RTF but recovered just two locations. The three plain baselines tied on location hits. Small and the faster large model received the full prompt comparison.
+在第 6.2 秒，防守方 01 的字幕是“A 大两名”。程序取开口时或稍早的最近有效帧，按区域边界和高度范围筛选存活对手，同一对手只计一次。示例中当前时刻和此前两秒内的 A 大人数均为 0，因此右下角同时显示原报数和差异。**对手坐标只用于核对，不能反过来改写识别答案。**
 
-<!-- page -->
+网页可以在全部语音与报点提醒之间切换，也可查看原始转写。点击字幕会把回放时间轴移到开口前两秒，并继续播放本回合。开启“连播”后，到回合末尾会自动进入下一回合。
 
-## Where 73 locations were lost
+## 4　性能评估
 
-We matched the same 91 reference calls twice, first against Small E output and then against the parser reading human transcripts. This comparison holds the parser fixed. The human transcripts never entered the recognizer.
+### 4.1　数据、标注与划分
 
-![Paired outcomes for exact count and presence-only calls](figures/errors.svg)
+实验使用三场获准分析的沙二比赛。主表包含 54 个开发回合、1,122 段语音。对报点有明确判断的 976 段参与评分，其中 279 段含敌情，697 段为其他交流。待复核和排除的 146 段不计对错。
 
-*Figure 3. Each bar spans its own denominator. No location was recovered only from the system text. The 49 recoveries on human text reflect sensitivity to transcription, word choice and correction together.*
+| 录音来源 | 回合 | 语音段数 | 待复核 | 排除 | 报点正例 | 非报点负例 |
+|---|---:|---:|---:|---:|---:|---:|
+| 第一场 | 15 | 435 | 27 | 12 | 138 | 258 |
+| 第二场 | 23 | 370 | 51 | 0 | 59 | 260 |
+| 第三场 | 16 | 317 | 56 | 0 | 82 | 179 |
+| 合计 | 54 | 1,122 | 134 | 12 | 279 | 697 |
 
-The system recovered 15 of 39 numbered calls and just 3 of 52 presence-only calls. Of the 24 that still failed on human transcripts, 21 lacked an exact count. A follow-up study should examine which fragmented warnings can be interpreted from one clip and which need evidence beyond that clip.
+*表 4　主表的计分范围。第一场另外 8 个回合共 221 段，分为 03 和 05 两个批次，单独评估。表中编号与批次编号无关。*
 
-### Two different kinds of error
+第一场的 396 段有效录音由一人听写，听写时隐藏了模型结果和地图。后两场以开发听辨记录判断有无报点，补充了 355 段转写，其中只有一部分经人工核对，其余为辅助转写。另有 213 段负例采用自动转写，12 段可计分负例未用于训练。三场的真实训练池共 964 段。
 
-**A better location can cost a character.** In Small C, a phonetic substitution replaced a misspelled version of the local term “匪口” (a team nickname for Mid) with the canonical “中路” (Mid). That report became structurally correct, yet its edit count increased from one to two. Keeping the original caption lets the reviewer see what changed.
+为了检查对不同比赛的适应性，我们轮流选一场做回查，只用另外两场的真实语音训练该次领域参数。回查第一、二、三场时，训练所用的真实语音分别为 568、652、708 段，另各加入同一批 3,980 段合成语音。合成语音仅用于训练。由于规则修改和模型选择已参考过三场表现，以下结果属于**开发回查**。
 
-**Retries can also fail.** For one round 16 clip with a 24-character reference, Small returned 22 characters after retry. Turbo still returned 223. That clip alone contributed a 210-edit gap, greater than the 177-edit gap for the full set.
+### 4.2　评价指标
 
-| Sensitivity check | Small E CER | Turbo E CER |
-|---|---:|---:|
-| All 15 development rounds | 50.02% | 57.68% |
-| Other 14 rounds without round 16 | 48.93% | 47.80% |
+- **整段报点正确率**为完全答对的报点段数除以全部报点段数。同一段中每个地点、出现次数和对应人数都要匹配，允许改变顺序。未说清的人数也必须保持未知。279 段至少要答对 238 段才能达到 85%。
+- **地点精确率和召回率**分别衡量输出地点中有多少正确，以及参考地点中有多少被找回。地点 F1 为两者的调和平均数。地点正确且人数也正确才算一次联合命中。
+- **非报点误报率**为错误触发敌情的负例段数占全部负例段数的比例，防止系统通过频繁猜测地名来提高召回率。
+- **字错率（CER）**将替换、删除和插入次数之和除以参考字符数。只有第一场有完整的人工逐字参考。语义评分和字幕质量分开计算。
 
-Omitting each round in turn reversed the CER ranking only for round 16. Small retained more location hits in all 15 comparisons. All primary results include every accepted clip.
+例如，队员说“中门两个，警家一个”，系统只给出“中门两个”，则地点命中一处、漏掉一处，整段计错。即使地图上恰好没有对手，参考仍由队员说出的内容决定。
 
-<!-- page -->
+### 4.3　三场开发回查
 
-## The timing cost of merging short clips
+第一阶段在推理时比较候选并解析分句。第二阶段加入领域训练、逐帧发音证据、局部复听及语义规则。两版使用相同的录音、参考和评分方法。
 
-We combined adjacent clips only for the same player in the same round. Each clip was shorter than 1.5 seconds, gaps were at most 1.5 seconds and a window lasted at most 8 seconds. The 32 combined windows contained 73 clips and 26.50 seconds of restored pauses. Of these windows, 23 had all members accepted and supplied 253 reference characters.
+| 比赛 | 第一阶段答对 | 第二阶段答对 | 整段正确率 | 地点精确率 | 地点召回率 | 地点 F1 | 负例误报 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 第一场 | 123/138 | 126/138 | 91.30% | 96.60% | 93.42% | 94.98% | 3/258 |
+| 第二场 | 54/59 | 58/59 | 98.31% | 98.41% | 98.41% | 98.41% | 1/260 |
+| 第三场 | 77/82 | 78/82 | 95.12% | 98.91% | 95.79% | 97.33% | 0/179 |
+| 合计 | 254/279 | 262/279 | **93.91%** | **97.68%** | **95.16%** | **96.41%** | **4/697** |
 
-| Model and group | Window edits before / after | Unassigned / 32 | Clip CER before / after | Hits before / after |
-|---|---:|---:|---:|---:|
-| Medium A | 150 / 96 | 20 | 65.30% / 64.00% | 2 / 5 |
-| Medium C | 150 / 96 | 20 | 65.17% / 63.87% | 7 / 10 |
-| Small A | 162 / 125 | 20 | 70.84% / 70.36% | 2 / 2 |
-| Small B | 145 / 110 | 25 | 101.38% / 100.74% | 17 / 19 |
-| Small C | 162 / 125 | 20 | 70.84% / 70.36% | 5 / 5 |
-| Small D | 145 / 110 | 25 | 101.38% / 100.74% | 18 / 19 |
-| Turbo A | 136 / 102 | 8 | 61.49% / 59.93% | 2 / 1 |
-| Turbo B | 679 / 604 | 16 | 220.03% / 209.48% | 10 / 11 |
-| Turbo C | 136 / 102 | 8 | 61.45% / 59.89% | 4 / 3 |
-| Turbo D | 679 / 604 | 16 | 220.03% / 209.48% | 12 / 12 |
+*表 5　百分比和负例误报均对应第二阶段。合计按语音段或地点汇总，不对三场百分比取简单平均。*
 
-*Table 3. Window errors include failed alignments. Clip metrics use original IDs and fall back to the separate predictions when timing cannot be assigned. Combined windows did not use E.*
+第二阶段保留了原先答对的 254 段，另外找回 8 段。正确率从 91.04% 升至 93.91%，提高 2.87 个百分点。代价是误报从 2/697（0.29%）增至 4/697（0.57%）。按地点统计，第二阶段命中 295 处、多报 7 处、漏掉 15 处。83 处明确报数中，76 处同时答对地点和人数。
 
-Small D gained one location after combining short clips, yet 25 of 32 windows could not reliably assign words to the original clips. Timing matters because the reviewer needs to jump to a particular warning. We retained independent Small E for the primary test. Whether combining windows with E helps remains an open question.
+![三场开发回查与 05 转为开发前的验证成绩](figures/cross-match-zh.svg)
 
-### Limits and the next measurement
+*图 3　虚线为 85% 目标。绿色表示开发回查，蓝色表示 05 转入开发前的验证。误差线按语音段计算 95% Wilson 区间。同一回合的语音可能相关，区间只用于说明样本量的影响。*
 
-This workflow preserves timestamps, exposes substitutions and withholds unreliable spatial verdicts. It still misses most reports. The results depend on a single annotator, one map, one match and locally agreed vocabulary. We have no estimate of generalization to a new team.
+### 4.4　留出验证与看过错误后的回查
 
-The held-out protocol fixes 12 independent conditions and 10 merged conditions before annotation. Batches 03 and 05 contain 54 and 167 clips respectively. Only after both exports pass validation can the runner start the fixed comparison. The primary result, unsuccessful variants and costs will be reported together. Until then, no held-out score is available.
+第一场第 3、6 回合构成 03 批次，其余预留的六个回合构成 05 批次。两批与主表按回合分开，仍可能包含相同说话人。最初共保留 25 组对照。下表选取预先指定的三路整句选择方案、另行评估的增强播放器和后续修订阶段。
 
-<!-- page -->
+| 评估时点 | 录音范围 | 整段答对 | 正确率 | 负例误报 |
+|---|---|---:|---:|---:|
+| 冻结的三路整句选择 | 03 和 05 | 8/71 | 11.27% | 0/131 |
+| 首轮增强播放器 | 同一批 03 和 05 | 37/71 | 52.11% | 5/131 |
+| 03 转为开发后回查 | 仅 03 | 21/21 | 100.00% | 0/31 |
+| 05 转开发前验证 | 仅 05 | **31/50** | **62.00%** | 2/100 |
+| 05 转为开发后回查 | 同一批 05 | **47/50** | **94.00%** | 0/100 |
 
-## Reproduction and sources
+*表 6　最初的 221 段中有 202 段可计分，各行有重复样本，不能相加。03 含 54 段录音，05 含 167 段录音。*
 
-### Run the synthetic example
+将 03 用于开发后，我们把其中 52 段有效语音加入训练，固定代码及参数，保存 05 的预测后再对照参考。50 段正例至少需答对 43 段才能达标，当时只答对 31 段。
 
-From the project root, use Python 3.12 and a browser. The basic example requires no checkpoint, private match or GPU. Its default clock is unverified. The Figure 2 capture script separately prepares the controlled scene and applies calibration only to the synthetic fixture.
+随后检查这 19 段错误，在权重和原参考不变的前提下改进复听与解析，保留全部 31 段原有正确结果，又找回 16 段。剩余三段中，一段把连续喊出的 B 听成“别”。另两段涉及标注约定，一段推测一人躲在大坑，原参考为人数未知，另一段只提示一人向 B 移动，原参考为 B 包点一人。我们保留原评分。
 
-~~~powershell
-python -m examples.replay.build_sample outputs/paper-demo --with-audio
-python -m src.replay outputs/paper-demo
-~~~
+**05 的 94.00% 衡量修订后对已知样本的改善。** 该批次转入开发前的验证仍为 62.00%，当前版本没有新的独立验收成绩。
 
-Open the loopback address printed by the viewer, choose the first caption and watch the map rewind to two seconds before onset. The next command checks readiness for the private evaluation without launching it. It requires the original private development artifacts and the experiment dependencies.
+### 4.5　哪些语音改善了，哪些仍然困难
 
-~~~powershell
-python -B -m experiments.asr4_test_run
-~~~
+| 开发子组 | 第一阶段 | 第二阶段 | 第二阶段正确率 |
+|---|---:|---:|---:|
+| 不足 1 秒 | 83/95 | 88/95 | 92.63% |
+| 至少 2 秒 | 29/31 | 29/31 | 93.55% |
+| 一段内多个报点 | 29/30 | 29/30 | 96.67% |
+| 同队多人同时发声 | 77/84 | 82/84 | 97.62% |
+| 可能混有指令 | 7/8 | 7/8 | 87.50% |
 
-### Research references
+*表 7　子组可以重叠。指令组根据“你、别、退、看”等词从人工与补充转写中筛选，可能漏选或误选。*
 
-1. Radford, A. et al. (2023). [Robust Speech Recognition via Large-Scale Weak Supervision](https://proceedings.mlr.press/v202/radford23a.html). ICML, PMLR 202.
-2. Sun, G., Zheng, X., Zhang, C. and Woodland, P. C. (2023). [Can Contextual Biasing Remain Effective with Whisper and GPT-2?](https://www.isca-archive.org/interspeech_2023/sun23e_interspeech.html) Interspeech.
-3. Cheng, X. et al. (2020). [SpellGCN](https://aclanthology.org/2020.acl-main.81/). Proceedings of ACL, pp. 871-881. DOI 10.18653/v1/2020.acl-main.81.
-4. OpenAI. [Whisper prompting guide](https://developers.openai.com/cookbook/examples/whisper_prompting_guide). OpenAI Cookbook. The experiments used local inference.
+三场合计多识别出的 8 段中，5 段不足一秒。长句、多地点和可能混有指令的子组没有新增正确段，指令组也只有 8 个正例。较早的 47 回合对照中，固定已有声学证据后，停用候选比较使正确数从 226/248 降至 186/248，单独关闭分句与序列解析则降至 215/248。两项影响可能重叠，无法相加，也无法由此分离领域训练的贡献。
 
-### Evidence and release boundary
+**残留错误。** 三场主表仍有 17 段未完全正确。其中 12 段没有输出报点，2 段认错地点，漏掉部分地点、多报地点和人数错误各 1 段。8 段涉及 B 包点、B1 或 B2，其中 3 段的转写出现“别”。
 
-The evaluation used the dev-v4 snapshot and fixed recognition code at revision **96ff943**. The private run records the dictionary, checkpoints, decoding settings and file digests. The [development tables](asr4-development.md) include counts and timing. Recomputing the original speech metrics requires authorized local recordings and annotations. The synthetic example tests the interface only.
+**字幕质量。** 第一场 2,311 个参考字符的编辑次数从 572 次降至 562 次，字错率从 24.75% 降至 24.32%。系统重点恢复地点和人数，一句字幕即使报点正确，其他字词仍可能有误。93.91% 不能用于描述全部语音的逐字准确率。
 
-The accompanying [component appendix](component-sources.md) records upstream software and asset sources. No raw player audio, personal identifiers, individual reference files or real replay screenshots are included.
+### 4.6　地图核对与网页版运行开销
+
+在 54 个开发回合的 33,211 帧中，三场校时锚点的最大残差分别为 5、1、14 毫秒。可计分片段产生 302 条地点预测，待复核片段另有 23 条。播放器对 325 条中的 312 条能给出当前人数及此前两秒的范围，均与独立计算一致。其余 13 条受区域定义或开口时间等条件限制。**96.00% 表示核对覆盖率**，它不能证明地图标签一定符合玩家实际所见。
+
+旧实验在 RTX 4060 Laptop GPU 上处理 1,467.5 秒原声共用时 4,869.2 秒，峰值显存分配为 4.56 GiB。处理时间与原声时长之比为 3.32，计时包括模型加载与切换，未计入整场解析和分轨。
+
+集成网页版将地图准备和语音识别分开。下表记录在同一台电脑上建立三场内置比赛时的单次测量。时间从开始解析算起，不包含浏览器传输、冷启动导入依赖、画面渲染和模型推理。
+
+| 比赛 | 整场回合 | 可用音轨 | 语音片段 | 网页显示的报点位置 | 地图文件就绪 | 完成整场分轨与切片 |
+|---|---:|---:|---:|---:|---:|---:|
+| 第一场 | 24 | 10/10 | 673 | 234 | 5.66 秒 | 109.12 秒 |
+| 第二场 | 23 | 8/10 | 370 | 71 | 6.16 秒 | 76.35 秒 |
+| 第三场 | 18 | 10/10 | 318 | 104 | 3.77 秒 | 72.80 秒 |
+
+*表 8　网页按整场保存，共 65 回合、1,361 段语音、409 处报点位置。同一句话含多个位置时分别计数。位置数表示播放器展示的内容，不参与表 5 的正确率计算。*
+
+**为什么语音总数不同。** 网页包含主表的 1,122 段和单列的 221 段，另补入第一场首回合的 17 段、第三场第 17 回合的 1 段及没有检测到语音的第 5 回合。因此整场回放比实验存档多 3 个回合、18 段语音。网页端补充的术语解释也没有改写原评分。
+
+**速度优化。** 第二场原来分别准备第 8 和第 15 回合共用 102.08 秒，改为一次处理 23 个回合后用 76.35 秒，其中相同两回合的 31 段音频、时间及烟雾事件均一致。复用已校验的权重摘要后，连续三轮 Qwen 权重校验的平均用时从 23.95 秒降至 7.90 秒。第三场第 10 回合在相同参数下单次识别由 177.97 秒降至 152.41 秒，11 段输出和 5 处报点逐字段一致。三项测量范围不同，不能合并成整场提速比例。
+
+**从空比赛库重新导入。** 另一次用浏览器上传第三场原始 ZIP，系统重新计算全部 318 段语音。录像登记后约 85.5 秒完成音频准备，优先处理的第 10 回合在 257.3 秒后写入结果，整场约 60.5 分钟后完成。17 个有语音的回合和 1 个无语音的回合均能重新载入。测试期间电脑还在执行其他任务，耗时只代表本次运行。
+
+新导入使用全量领域参数，内置回放多数沿用按比赛分组的历史预测。逐段对照后，原始转写相同的有 314/318 段，处理后字幕相同的有 305/318 段，结构化报点列表相同的有 311/318 段。比较中包含大量无报点语音，反映两次运行的一致性，不能代替人工评分。
+
+## 5　方法的优点与局限
+
+### 5.1　优点
+
+**可以追溯每条提醒。** 点击一条报点即可同步听原声、看原始转写和地图。若出现差异，复盘者可以逐层判断错误出在听辨、语义解释、校时还是玩家自己的判断。对一个队内复盘工具，这比单独显示一个总分更有帮助。
+
+**能保留不确定性。** 方向、脚步、确切人数和人数未知分别表达。地图证据缺失时保留“无法核对”，避免把没有数据误读成该区域无人。
+
+**可以边看边处理。** 地图先就绪，原声和字幕随后到达。整场只需一次主要解析与分轨，已完成的回合可以直接复看。语音和录像在本地处理，用户无需将队内交流发到远程识别服务。
+
+### 5.2　局限与改进方向
+
+1. **跨队和口音泛化仍有不确定性。** 三场比赛都参与过开发，且报点分布不均。第二场一支队伍仅有 4 段正例，即使全部答对也难以代表新队伍。在至少有 10 段报点的 14 个匿名发言席位中，12 个达到 85%，最低为 78.57%。现有录音缺少可靠的口音标签，无法按口音得出结论。
+2. **术语和标注依赖队内约定。** “A 门压了”可以表示对手从 A 门出来。同一句道具提醒也可能因阵营和上下文不同而改变含义。第一场缺少双人独立听辨，后两场的补充转写只经过部分人工核对。今后应事先固定词义、人数和方向的评分口径，对争议片段安排第二人复核。
+3. **字幕和地图都有信息缺口。** 当前修正重点是战术报点，普通交流仍可能出现同音字、漏词或断句错误。第二场仅取得 8 名玩家的音轨，地图区域和高度范围也无法完整重建遮挡、视野及声音传播。
+4. **完整识别仍然耗时。** 多路识别和局部复听增加了显卡负担。第三场优先回合可以较早查看，处理整场仍约需一小时。现有实现适合赛后复盘，实时使用还需要进一步降低重复推理和模型切换成本。
+
+### 5.3　结论
+
+系统已经把比赛导入、地图回放、语音转写、报点解析和现场核对整合到本地网页中。三场开发回查达到 93.91%，新增答对的 8 段中有 5 段不足一秒。05 转入开发前的验证为 62.00%，说明遇到未针对性修订的交流时仍会有明显漏报。下一次独立评估应先固定代码、模型和评分规则，再使用一场来自新队伍、从未用于开发的完整录像，分别报告整段报点正确率、非报点误报率和字幕字错率。
+
+## 小组实际分工
+
+| 成员 | 已完成的主要工作 |
+|---|---|
+| LZK-OMA | 负责语音分轨、转写、术语和报点解析、领域适配、实验对照及报告整理。后续将多模型识别接入回放，完善分句、地图核对与播放器联调。 |
+| 0Oqg | 负责解析比赛录像，导出回合、匿名阵容与玩家状态，完成沙二坐标标定和初版播放器。参与音轨定位修正、报点核对、同步回放和运行说明。 |
+
+*回放和报点核对由两位成员先后完善，表中按各自实际完成的工作归纳。*

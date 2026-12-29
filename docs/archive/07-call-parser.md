@@ -2,11 +2,11 @@
 
 ## 复盘侧直接加载
 
-使用 [examples/replay](../examples/replay) 下同一场虚构比赛的三个文件。
+使用 [examples/replay](../../examples/replay) 下同一场虚构比赛的三个文件。
 
-- [match.json](../examples/replay/match.json) 提供 `m01` 第 3 回合、两队名单和 125 ms 采样间隔。
-- [states.jsonl](../examples/replay/states.jsonl) 仅含 185400 ms 的一帧，共四名玩家。
-- [utterances.jsonl](../examples/replay/utterances.jsonl) 含两队的 6 条虚构字幕、5 个报点。按 `speaker` 和名单筛选队伍。音频路径故意没有对应文件，界面应提示缺音频并保留字幕。
+- [match.json](../../examples/replay/match.json) 提供 `m01` 第 3 回合、两队名单和 125 ms 采样间隔。
+- [states.jsonl](../../examples/replay/states.jsonl) 仅含 185400 ms 的一帧，共四名玩家。
+- [utterances.jsonl](../../examples/replay/utterances.jsonl) 含两队的 6 条虚构字幕、5 个报点。按 `speaker` 和名单筛选队伍。音频路径故意没有对应文件，界面应提示缺音频并保留字幕。
 
 | ID | 解析结果 | 复盘侧预期 |
 |---|---|---|
@@ -43,7 +43,7 @@ assert parse_calls("A大两名，中门有人") == [
 
 ## 规则边界
 
-解析器按[点位词典](../data/dictionaries/de_dust2/locations.json)最长别名匹配，兼容大小写、全半角、空格及部分繁体字。先识别地名，再提取人数。支持“中门还有一个”“两个人在蓝车”“中门好几个”等短语。按标点分句，也支持“A大两名中门一个”这样的连续报点。相邻相同点位和人数去重，人数变化保留。
+解析器按[点位词典](../../data/dictionaries/de_dust2/locations.json)最长别名匹配，兼容大小写、全半角、空格及部分繁体字。先识别地名，再提取人数。支持“中门还有一个”“两个人在蓝车”“中门好几个”等短语。按标点分句，也支持“A大两名中门一个”这样的连续报点。相邻相同点位和人数去重，人数变化保留。
 
 按本队约定，「A小狙」「沙地一把狙」表示至少有 1 名敌人，`count` 为 `null`。「一把」表示武器数量。已明确报出人数的「两个匪口」「警家回一个」分别记中路 2 人、警家 1 人。
 

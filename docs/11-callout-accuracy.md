@@ -1,6 +1,6 @@
 # 沙二整段报点识别与跨队检查
 
-[中文报告](../report/EchoStrike.zh-CN.md) · [实验记录](10-asr4-experiments.md) · [地图核对](09-replay-verification.md)
+[当前中文报告](../report/EchoStrike.md) · [实验记录](10-asr4-experiments.md) · [地图核对](09-replay-verification.md)
 
 ## 一段语音怎样才算报对
 
@@ -241,7 +241,7 @@ python -B -m experiments.callout_score references.jsonl predictions.jsonl --prev
 
 两份 JSONL 每行都需要 `match`、`id` 和 `calls`。每个报点含 `location` 和 `count`，未知人数用 `null`。参考另需 `status`，预测另需正整数 `duration_ms`。有 `sha256` 和时长的参考还会按这两项核对预测。请用说话人阵营解释完成、尚未根据敌人位置判定对错的最终报点。命令只输出统计量，不输出原话或身份。
 
-若已经有第一场的本地 `dataset`、`replay` 和模型，可在[多模型环境](../README.zh-CN.md)重新生成开发预测。以下命令需要 GPU 和本地权重，输出目录必须为新目录。`--root` 选择音频和回放目录，模型仍按仓库运行说明放置。
+若已经有第一场的本地 `dataset`、`replay` 和模型，可在[多模型环境](archive/command-line.md)重新生成开发预测。以下命令需要 GPU 和本地权重，输出目录必须为新目录。`--root` 选择音频和回放目录，模型仍按仓库运行说明放置。
 
 ~~~powershell
 $root = "outputs/ASR4-Dust2"
@@ -262,7 +262,7 @@ python -B -m experiments.callout_score "$root/runs/dev-v5/labels/references.json
 
 ### 准备开发切片
 
-把仓库放在 `C:\work\EchoStrike` 或更深的位置，部分实验脚本会向上定位共享目录。在仓库根目录打开 PowerShell，按[中文运行指南](../README.zh-CN.md)准备 Python 3.12 虚拟环境、支持 BF16 的 CUDA 显卡及 CUDA 版 PyTorch 2.6.0，再安装依赖。准备好指南列出的五个 Whisper 权重、两套 Qwen3-ASR、SenseVoice 和带编解码库的提取器。各次 `--output` 都要用全新的目录。
+把仓库放在 `C:\work\EchoStrike` 或更深的位置，部分实验脚本会向上定位共享目录。在仓库根目录打开 PowerShell，按[中文运行指南](archive/command-line.md)准备 Python 3.12 虚拟环境、支持 BF16 的 CUDA 显卡及 CUDA 版 PyTorch 2.6.0，再安装依赖。准备好指南列出的五个 Whisper 权重、两套 Qwen3-ASR、SenseVoice 和带编解码库的提取器。各次 `--output` 都要用全新的目录。
 
 ~~~powershell
 $env:PYTHONUTF8 = '1'

@@ -1,4 +1,4 @@
-"""Launch the new-match pipeline with this workstation's optional local packages."""
+"""Archived single-round launcher. Use the studio module for the web interface."""
 import os
 import subprocess
 import sys
@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def main():
-    repo = Path(__file__).resolve().parent
+    repo = Path(__file__).resolve().parents[2]  # docs/archive/ -> project root
     data = repo / "outputs/ASR4-Dust2"
     candidates = [data / "cn-runtime", repo / "outputs/asr3-deps",
                   repo.parents[1] / "hw3/.pydeps", repo.parent / "local-data/dust2-pilot/deps"]

@@ -1,73 +1,33 @@
-# Reproducing the Chinese ASR development comparison
+# 模型、依赖与复现条件
 
-The comparison uses only Dust II batches 01, 02 and 04. The development decoder checks the manifest, skips the pilot and enforces the original clip hashes. It has no test switch. Only the [official runner](README.md) combines the original Whisper study with the fixed three-source candidate on held-out data.
+[项目首页](../README.md)　·　[中文小组报告](EchoStrike.md)　·　[领域识别依赖](../experiments/requirements-domain.txt)
 
-## Why compare Chinese models?
+## 本地环境
 
-- The [Qwen3-ASR technical report, Table 3](https://arxiv.org/html/2601.21337v1#S4.T3) reports WenetSpeech meeting errors of 6.88% and 5.88% for 0.6B and 1.7B, versus 19.11% for Whisper large-v3. That Whisper model differs from the Turbo checkpoint used here.
-- In the [VoxNexus preprint, Table 9](https://arxiv.org/html/2612.14803v2), the conversational Mandarin / code-switching CERs are 35.90% / 42.47% for Whisper large-v3-turbo, 14.98% / 9.00% for Qwen3-ASR 0.6B, 13.85% / 7.51% for 1.7B and 15.88% / 8.47% for Fun-ASR-Nano-2512. FireRedASR2-AED also merits a future comparison at 11.11% / 6.93%. Code-switching here refers to mixing languages. These corpora do not measure CS2 report recovery.
-- The [official Qwen example](https://github.com/QwenLM/Qwen3-ASR/blob/main/examples/example_qwen3_asr_transformers.py) supports a space-separated context. A [community report](https://github.com/QwenLM/Qwen3-ASR/issues/186) describes errors with hotwords. Other projects [retrieve a shorter list from a first pass](https://github.com/Xiaoxx18/qwen3_asr_context_deploy). See also [two-stage hotword retrieval](https://arxiv.org/abs/2512.21828). For our small vocabulary, the first experiment uses fixed lists and retries suspect captions without a list.
-- The [NIST ROVER paper](https://www.nist.gov/publications/post-processing-system-yield-reduced-word-error-rates-recognizer-output-voting-error) motivates testing combinations of recognizers. EchoStrike chooses a **whole** caption. It never combines a location from one caption with a number from another. The selector does not implement word-level ROVER.
+本机使用 Windows x64、Python 3.12.2、PyTorch 2.6.0+cu124 和 RTX 4060 Laptop GPU。网页优先通过项目内置 Python 启动，源码版可使用项目根目录的 `.venv`。安装步骤见[首页](../README.md#配置识别环境)。基础依赖按用途分为[语音处理](../requirements-asr.txt)、[比赛回放](../requirements-replay.txt)和[实验工具](../experiments/requirements.txt)。
 
-## Local requirements
+识别环境还包含 qwen-asr 0.0.6、transformers 4.57.6、sherpa-onnx 1.12.33 和 onnxruntime 1.25.0 等。[领域识别依赖](../experiments/requirements-domain.txt)包含中文模型与复盘相关依赖。本组的领域参数及第三方模型、分轨工具需另行准备。仅安装 Python 依赖还不能识别新录像。
 
-Use Python 3.12 on Windows and install the optional [experiment requirements](../experiments/requirements-chinese.txt) in a separate environment with CUDA PyTorch. Only the Transformers inference path is needed for Qwen. The tested local setup used a minimal set of wheels for that path and reused the existing audio and PyTorch dependencies. No forced alignment, vLLM, online API, external language model or fine-tuning is used.
+<a id="local-requirements"></a>
 
-Under `outputs/ASR4-Dust2/models`, keep each checkpoint in its own directory. Download the tokenizer, processor, generation settings, chat template, configuration, weight index where applicable and all safetensors files. Keep the original filenames. The runner checks the weights against SHA-256 digests. Do not distribute the weights with the project.
+## 识别资源
 
-| Directory | Source | Inference |
-|---|---|---|
-| `Qwen3-ASR-0.6B` | [Qwen 0.6B](https://huggingface.co/Qwen/Qwen3-ASR-0.6B), Apache 2.0 | BF16, local Transformers |
-| `Qwen3-ASR-1.7B` | [Qwen 1.7B](https://huggingface.co/Qwen/Qwen3-ASR-1.7B), Apache 2.0 | BF16, local Transformers |
-| `sensevoice-2024` | [SenseVoiceSmall from FunAudioLLM](https://github.com/QwenAudio/SenseVoice#license), [sherpa-onnx export of 2024-07-17](https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17) | `model.int8.onnx` and `tokens.txt`, CPU, four threads, Chinese, inverse text normalization off |
+| 本地位置 | 来源与用途 |
+|---|---|
+| `models/whisper/` | [OpenAI Whisper](https://github.com/openai/whisper/tree/v20250625) 多语言权重。保留 `tiny.pt`、`base.pt`、`small.pt`、`medium.pt`、`large-v3-turbo.pt`，供基线与候选复听使用。 |
+| `models/Qwen3-ASR-0.6B/`、`models/Qwen3-ASR-1.7B/` | [0.6B](https://huggingface.co/Qwen/Qwen3-ASR-0.6B) 与 [1.7B](https://huggingface.co/Qwen/Qwen3-ASR-1.7B) 分别保留权重、配置及分词文件，用于整句与分句候选。 |
+| `models/sensevoice-2024/` | [SenseVoiceSmall 的 ONNX 导出版本](https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17)，需要 `model.int8.onnx` 和 `tokens.txt`。参见[模型说明](https://huggingface.co/FunAudioLLM/SenseVoiceSmall/blob/main/MODEL_LICENSE.md)。 |
+| `models/domain/` | 本组训练的识别参数，包括 `profile.json` 与对应的 10 份参数文件。上游预训练模型不包含这些参数。加载时由[参数检查模块](../src/multiasr/domain_profile.py)核对。 |
+| `data/local/tools/csgove/` | [csgo-voice-extractor 3.1.7](https://github.com/akiver/csgo-voice-extractor/releases/tag/v3.1.7) 的 Windows x64 程序与配套的 `opus.dll`、`tier0.dll` 和 `vaudio_celt.dll`，用于按玩家分轨。 |
 
-The Qwen files were obtained from the official Qwen repositories on ModelScope. The [SenseVoiceSmall model license](https://huggingface.co/FunAudioLLM/SenseVoiceSmall/blob/main/MODEL_LICENSE.md) covers the weights. The ONNX files obtained via [ModelScope](https://www.modelscope.cn/models/burgess123/sherpa-onnx-SenseVoice-Small-onnx) matched the upstream export. Model downloads involve no player data.
+## 数据与地图
 
-## Decode and score
+[demoparser2 0.42.2](https://pypi.org/project/demoparser2/0.42.2/) 读取回合和玩家状态。[拼音转换](https://pypi.org/project/pypinyin/0.55.0/)、[繁简转换](https://pypi.org/project/opencc-python-reimplemented/0.1.7/)和[编辑距离](https://pypi.org/project/RapidFuzz/3.14.7/)分别辅助术语匹配与文字评估。
 
-Run in the repository root. The files in the example use a new output directory. The original run is under `runs/dev-cn1`. Each decoder warms up on the same first waveform and performs one timed pass. Qwen receives a list of independent mono 16 kHz waveforms with separate prompts, Chinese selected and a 96-token maximum per clip. Model runtime includes decoding and any requested retries. Wall times depend on batch size, concurrent system load and device. The historical Whisper passes used batch size one.
+本机网页使用已标定的 `frontend/dust2-overview.png`。仓库中的[区域示意图](../frontend/dust2.svg)参考了 [Awpy 的比赛样例](https://github.com/pnxenopoulos/awpy-fixtures/releases/tag/esea-de_dust2-2c5bdd12)中的匿名坐标。两者投影不同，不能简单改名互换。区域与高度范围见[复盘区域文件](../data/dictionaries/de_dust2/review-regions.json)。模型来源、底图来源和第三方工具应分别记录，分发前需核对各自的使用条件。
 
-~~~powershell
-$root = 'outputs/ASR4-Dust2'
-$work = "$root/runs/dev-cn-reproduction"
-$env:OMP_NUM_THREADS = '4'
-$env:HF_HUB_OFFLINE = '1'
-$env:PYTHONUTF8 = '1'
-python -B -m experiments.asr4_challenger --dataset "$root/dataset" --model Qwen3-ASR-0.6B --directory "$root/models/Qwen3-ASR-0.6B" --variants plain terms map team guard-terms --batch-size 12 --output "$work/cache"
-if ($LASTEXITCODE) { throw 'Qwen 0.6B failed' }
-python -B -m experiments.asr4_challenger --dataset "$root/dataset" --model Qwen3-ASR-1.7B --directory "$root/models/Qwen3-ASR-1.7B" --variants plain guard-terms guard-team --batch-size 12 --output "$work/cache"
-if ($LASTEXITCODE) { throw 'Qwen 1.7B failed' }
-python -B -m experiments.asr4_challenger --dataset "$root/dataset" --model SenseVoiceSmall-int8 --directory "$root/models/sensevoice-2024" --batch-size 1 --output "$work/cache"
-if ($LASTEXITCODE) { throw 'SenseVoice failed' }
-$caches = (Get-ChildItem -LiteralPath "$work/cache" -Filter '*.json' -File | Sort-Object Name).FullName
-python -B -m experiments.asr4_challenger_score --dev "$root/runs/dev-v4" --caches $caches --candidate --output "$work/report"
-~~~
+## 可以复现哪些结果
 
-The context variants use a blank prompt (`plain`), the Whisper map sentence (`map`), the 29 canonical names separated by spaces (`terms`) or the names plus aliases and game vocabulary (`team`). A `guard-` prefix requests one unprompted retry when alphanumeric length exceeds max(24, 12 per second) or when five or more distinct map locations appear. Retrying changes the padded batch. The real retry pass supplies the reported results.
-
-Raw rows use the existing parser. Corrected rows add the existing phonetic correction. Candidate rows keep the corrected text and apply additional rules to interpret spoken warnings. These include preposed numbers, movement phrases and near-homophones of the word for a sniper rifle. We require additional evidence for weak near-homophones. A weapon warning indicates at least one enemy with no exact count. A bare name alone does not consistently indicate an enemy.
-
-`results.md`, `conditions.csv` and `summary.json` contain aggregate metrics. Keep the caches, model outputs and any viewer exports private. The comparison checks the eight original Whisper prediction files, reference digest, clip identity, order, duration, timing and model configuration. A leave-one-round-out check describes sensitivity to a single round. The candidate rules were developed using the full development set. These checks are not independent validation.
-
-## Select complete captions
-
-The [results](asr4-chinese-models.md) distinguish a single transcription from a combination of several outputs. The following commands reuse development predictions. They do not start a GPU pass. Each row adds one recognizer or one context variant to the preceding row in the specified order. The first two inputs in the recommended order also reproduce the two-Qwen comparison. Only the last row of each run is exported to the private predictions file.
-
-~~~powershell
-$dev = "$root/runs/dev-v4"
-$order = @('Qwen3-ASR-1.7B-guard-team','Qwen3-ASR-0.6B-guard-terms','Whisper-small-E')
-python -B -m experiments.asr4_select --dev $dev --cache "$work/cache" --order $order --output "$work/recommended" --predictions "$work/private/recommended.jsonl"
-if ($LASTEXITCODE) { throw 'Caption selection failed' }
-$extra = @('Qwen3-ASR-1.7B-guard-terms','Qwen3-ASR-0.6B-guard-terms','Qwen3-ASR-1.7B-guard-team','Whisper-small-E','Qwen3-ASR-0.6B-team','Qwen3-ASR-0.6B-map')
-python -B -m experiments.asr4_select --dev $dev --cache "$work/cache" --order $extra --output "$work/extended" --predictions "$work/private/extended.jsonl"
-python -B -m experiments.asr4_replay --dataset "$root/dataset" --replay "$root/replay" --predictions "$work/private/recommended.jsonl" --round 7 --output "$work/replay-r07"
-python -B -m src.replay "$work/replay-r07"
-~~~
-
-The viewer should load 20 captions and 726 frames in development round 7. Clock verification remains disabled for this match. Stop the viewer with Ctrl+C. The selection function takes only predicted strings, clip duration and a corrector. Scoring joins the chosen captions to human labels by clip identity. An export records the chosen source, raw text, corrected text, location and optional count. Collecting multiple hypotheses increases inference work even where the first caption is retained.
-
-Run the synthetic regression tests without downloading the new model weights.
-
-~~~powershell
-python -B -m unittest experiments.test_asr4_challenger experiments.test_asr4_challenger_score experiments.test_asr4_candidates experiments.test_asr4_select
-~~~
+- 只有源码时，可以打开空比赛库，也可按[首页的模拟回合说明](../README.md#只有源码时体验模拟回合)运行虚构回放。样例中的字幕已经写好，无需模型、真实录音或 GPU。网页上传前的资源检查只确认文件和模块是否可用，识别进程仍会校验模型及显卡环境。
+- 启动网页后访问[资源检查](http://127.0.0.1:8866/api/resources)可以查看缺项。收齐依赖、模型和工具后可导入自己的录像。
+- 要重算实录成绩，还需私有标注、对应批次的模型参数和原始预测。按比赛排除训练样本的评估结果与使用全量领域参数的新导入结果应分开记录。
