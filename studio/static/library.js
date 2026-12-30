@@ -15,6 +15,7 @@ const controls = {
 const pending = new Set();
 const records = new Map();
 let items = [];
+let readOnly = true; // Do not accept drops before the server confirms its mode.
 let connected = null;
 let uploading = false;
 let noticeTimer, refreshTimer, requestVersion = 0;
@@ -302,6 +303,27 @@ function render() {
   if (!visible) stateMessage(connected === null, filtered);
 }
 
+function showLibraryMode(offline) {
+  readOnly = offline;
+  for (const name of ["copy", "help", "help-note"]) {
+    $("import-" + name).hidden = offline;
+    $("replay-" + name).hidden = !offline;
+  }
+  $("file").disabled = offline;
+  $("drop-area").setAttribute("aria-labelledby", offline ? "replay-title" : "heading");
+  if (!offline) return;
+  const sample = items.length === 1 && items[0].origin === "sample";
+  $("replay-title").textContent = sample ? "模拟回合复盘" : "离线比赛复盘";
+  const rounds = items.reduce((sum, m) => sum + m.rounds, 0);
+  const clips = items.reduce((sum, m) => sum + m.recognized, 0);
+  $("replay-summary").textContent = sample
+    ? "虚构玩家轨迹 · 预设字幕 · 合成测试音"
+    : items.length + " 场比赛 · " + rounds + " 个回合 · " + clips.toLocaleString("zh-CN") + " 段语音";
+  const first = items.find(m => m.playable);
+  $("play-replay").disabled = !first;
+  $("play-replay").onclick = () => { if (first) location.assign(watchPath(first)); };
+}
+
 function networkState(online) {
   if (connected === online) return;
   connected = online;
@@ -342,6 +364,7 @@ async function refresh() {
     if (version !== requestVersion) return;
     if (!Array.isArray(result.items)) throw new Error("缺少比赛记录");
     items = result.items;
+    showLibraryMode(result.offline === true);
     networkState(true);
   } catch {
     if (version !== requestVersion) return;
@@ -496,7 +519,8 @@ $("stop-server").onclick = async () => {
   const btn = $("stop-server");
   if (btn.textContent !== "确认退出") {
     btn.textContent = "确认退出";
-    $("stop-message").textContent = "这会关闭当前比赛库，已保存的结果会保留。再次双击启动网页即可打开。";
+    $("stop-message").textContent = readOnly ? "这会关闭离线比赛库。重新运行启动命令即可打开。" :
+      "这会关闭当前比赛库，已保存的结果会保留。再次双击启动网页即可打开。";
     return;
   }
   btn.disabled = true;
@@ -508,7 +532,9 @@ $("stop-server").onclick = async () => {
     clearTimeout(refreshTimer);
     $("help").close();
     networkState(false);
-    $("offline").replaceChildren(el("span", "", "服务已退出，复盘结果已保留。双击启动网页可再次打开。"));
+    $("offline").replaceChildren(el("span", "", readOnly ? "服务已退出，重新运行启动命令可再次打开。" :
+      "服务已退出，复盘结果已保留。双击启动网页可再次打开。"));
+    $("play-replay").disabled = true;
     $("choose").disabled = true;
     list.inert = true;
   } catch (err) {
@@ -555,6 +581,10 @@ list.addEventListener("keydown", event => {
 window.addEventListener("dragover", event => {
   if (!event.dataTransfer.types.includes("Files")) return;
   event.preventDefault();
+  if (readOnly) {
+    event.dataTransfer.dropEffect = "none";
+    return;
+  }
   event.dataTransfer.dropEffect = uploading ? "none" : "copy";
   if (!uploading && !$("help").open) $("drop-area").classList.add("dragging");
 });
@@ -562,6 +592,7 @@ window.addEventListener("dragleave", event => { if (!event.relatedTarget) clearD
 window.addEventListener("drop", event => {
   event.preventDefault();
   clearDrag();
+  if (readOnly) return notify("当前比赛库不接收新录像。", true);
   if (!$("help").open) upload(Array.from(event.dataTransfer.files));
 });
 window.addEventListener("blur", clearDrag);

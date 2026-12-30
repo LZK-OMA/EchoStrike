@@ -8,7 +8,8 @@
 
 | 文件或目录 | 用途 |
 |---|---|
-| `README.md` | 使用说明、录像导入、回放操作、常见问题 |
+| [README.md](../README.md) · [README.en.md](../README.en.md) | 中英文运行说明、模拟回合、录像导入和回放操作 |
+| `replays/` | 可选的本机只读存档，详见[离线存档说明](本地使用说明.md#查看离线存档)。此目录不纳入版本管理 |
 | `启动网页.vbs` | 优先使用内置 Python，找不到时使用 `.venv`。比赛库就绪后打开浏览器，默认端口 8866 |
 | `requirements-asr.txt`、`requirements-replay.txt` | 语音与回放依赖，实验环境还会引用这两个文件 |
 | `.git/`、`.gitignore`、`.gitattributes` | Git 历史、忽略规则及换行约定。整理交付材料时不需要复制 Git 的内部数据库 |
@@ -22,6 +23,7 @@
 | 文件 | 职责 |
 |---|---|
 | `__main__.py`、`server.py` | 启动本地服务，处理网页、比赛数据与播放请求 |
+| [offline.py](../studio/offline.py) | 在临时目录生成模拟回合，或只读打开本地存档，不启动识别任务 |
 | `ingest.py`、`storage.py` | 校验上传、计算录像摘要、读写比赛和回合记录 |
 | `resources.py` | 上传前检查分轨工具、模型文件和识别依赖，向页面返回缺项 |
 | `library.py`、`locks.py` | 队列、优先回合、暂停与继续、比赛库及 GPU 使用锁 |
@@ -58,7 +60,7 @@
 
 `examples/asr1/` 和 `examples/replay/` 都有 `build_sample.py`、`match.json`、`utterances.jsonl`，回放样例另有 `states.jsonl`。样例使用预设数据。真实比赛在本机数据目录中。
 
-`tests/` 包含 `test_studio.py`、`test_demo_parser.py`、`test_multiasr.py`、`test_verification.py` 等 Python 检查用例和浏览器回归脚本 `browser_replay.cjs`。
+`tests/` 包含 `test_offline.py`、`test_studio.py`、`test_demo_parser.py`、`test_multiasr.py`、`test_verification.py` 等 Python 检查用例和浏览器回归脚本 `browser_replay.cjs`。
 
 ## 本机环境、模型与数据
 
@@ -71,8 +73,8 @@
 | `data/local/` | `start.py` 初始化本地环境，`packages.json` 记录包版本，`app-files.json`、`runtime-files.json`、`assets.json`、`matches.json` 用于核对本机资源 |
 | `data/local/python/` | 隔离的 `python.exe`、`python312._pth`、DLL、标准库和 `Lib/site-packages/` 下的第三方库 |
 | `data/local/tools/` | `csgove/` 下的 `csgove.exe` 与三个编解码 DLL，`node/` 下的旧报告排版和浏览器工具 |
-| `data/local/demos/`、`data/local/calibration/` | 三场原始录像 `m01.zip` 至 `m03.zip` 及对应的四点校时 JSON |
-| `data/local/replay/` | 旧实验按数据划分保存的 `m01`、`m01-extra`、`m02`、`m03`，共 62 回合。网页版整场数据另存于 `outputs/studio/` |
+| `data/local/demos/`、`data/local/calibration/` | 本机原始录像与对应的校时文件，公开仓库不含这些文件 |
+| `data/local/replay/` | 早期实验按数据划分保存的回放。网页版整场数据另存于 `outputs/studio/` |
 | `data/local/history/`、`data/local/report/` | 早期计划与交接说明，以及 11 页版报告的 Markdown、HTML、PDF、配图和排版脚本 |
 
 ### models/ · 本地识别权重
@@ -89,7 +91,7 @@
 
 | 子目录 | 内容 |
 |---|---|
-| `studio/` | 网页比赛库，包含 `matches/`、服务日志及实例锁。已有三场比赛，共 65 回合 |
+| `studio/` | 网页比赛库，包含 `matches/`、服务日志及实例锁。全新源码首次启动时为空库 |
 | `studio/matches/<比赛编号>/` | `source.json` 登记来源，`match.json` 和 `states.jsonl` 保存比赛和地图状态，`audio/` 存放原声，`parts/` 存放逐回合切片和识别结果，`utterances.jsonl` 汇总字幕，`prepared.json` 记录准备过程 |
 | `ASR4-Dust2/` | `dataset/`、`pages/`、`quality/`、`runs/`、`replay/` 等原始样本、标注、冻结实验和回放存档 |
 | `general-v2/`、`cross-team-v1/` | 跨比赛训练、预测、标注和评分依据。前者的 `catalog/` 是样本索引，`measured-g7/` 保存开发评估记录 |

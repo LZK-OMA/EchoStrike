@@ -355,7 +355,7 @@ a.match-heading:hover .match-title { color: #ffa574; }
   z-index: -1;
 }
 .thumb::before {
-  background: url("/dust2-overview.png") no-repeat 85% 17% / 150% auto;
+  background: url("/library-map") no-repeat 85% 17% / 150% auto;
   transform: rotate(-15deg) scale(1.27);
   filter: saturate(.85) sepia(.4) brightness(1.28);
 }

@@ -57,7 +57,7 @@
               <path d="M0 15V0H15M75 0h15v15M90 75v15H75M0 75v15h15" stroke="#b3c2d2" stroke-width="2" fill="none" opacity=".36"/>
             </pattern>
             <g id="plane">
-              <image href="/dust2-overview.png" width="1024" height="1024"/>
+              <image href="/library-map" width="1024" height="1024"/>
             </g>
             <g id="site">
               <ellipse rx="55" ry="22" fill="#ff783c" fill-opacity=".1" stroke="#ff783c" opacity=".6"/>
@@ -74,7 +74,7 @@
             <use href="#plane" x="-18" y="44" class="map-depth"/>
             <use href="#plane" x="-10" y="24" class="map-depth"/>
             <use href="#plane" class="map-main"/>
-            <image href="/dust2-overview.png" width="1024" height="1024" opacity=".13"/>
+            <image href="/library-map" width="1024" height="1024" opacity=".13"/>
             <path d="M90-140V1180M120-140V1180M-300 140H1280M-300 540H1280M-300 890H1280" stroke="#a6b1c4" opacity=".28" fill="none" stroke-width="1.5" stroke-dasharray="10 10"/>
             <g stroke="#ff8753" fill="#ff773d" fill-opacity=".28" stroke-width="4">
               <path d="M170 82h48l37 23v70h-85z"/>
@@ -90,7 +90,18 @@
         </svg>
         <div class="location"><svg class="icon"><use href="#i-target"/></svg>DUST II</div>
       </div>
-      <div class="import-copy">
+      <div class="import-copy" id="replay-copy" hidden>
+        <div class="eyebrow">OFFLINE REPLAY</div>
+        <h1 id="replay-title">离线比赛复盘</h1>
+        <p class="hint" id="replay-summary"></p>
+        <div class="import-actions">
+          <button class="primary" type="button" id="play-replay">
+            <svg class="icon"><use href="#i-play"/></svg><span>观看回放</span>
+          </button>
+          <span class="limit">只读模式 · 不接收新录像</span>
+        </div>
+      </div>
+      <div class="import-copy" id="import-copy" hidden>
         <div class="eyebrow">DEMO IMPORT</div>
         <h1 id="heading">导入比赛录像</h1>
         <p class="hint">将比赛录像拖到这里，支持 <b>.dem</b> 和 <b>.zip</b></p>
@@ -165,7 +176,15 @@
       <h2 id="help-title">使用说明</h2>
       <button type="button" id="close-help" class="icon-button" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
     </div>
-    <dl>
+    <dl id="replay-help" hidden>
+      <dt>1. 选择比赛</dt>
+      <dd>点击“进入复盘”从头观看，或点击报点分布图中的竖条跳到对应回合。比赛库按位置计数，回放页按语音段统计提醒。</dd>
+      <dt>2. 回听报点</dt>
+      <dd>点击字幕，从开口前两秒开始回放。按空格播放或暂停，按 N 跳到下一条报点，按 M 切换静音。</dd>
+      <dt>3. 核对人数</dt>
+      <dd>打开“区域”查看报点位置，结合玩家轨迹核对当时的局势。未校时时，播放器不判断现场人数。</dd>
+    </dl>
+    <dl id="import-help">
       <dt>1. 选择录像</dt>
       <dd>支持 CS2 炙热沙城 II（Dust II）的 .dem 录像，或只含一份录像的未加密 .zip 文件。单次导入上限 1 GiB，压缩包内的录像不能超过 2 GiB。</dd>
       <dt>2. 进入复盘</dt>
@@ -173,7 +192,8 @@
       <dt>3. 查看字幕和报点</dt>
       <dd>识别结果逐批保存。暂停后，当前批次会先处理完。新录像会尝试自动校时。若未能校时，仍可看字幕、听原声，暂不核对报点人数。</dd>
     </dl>
-    <div class="help-note">重复导入会定位到已有比赛。关闭浏览器后后台继续处理，重新打开即可继续复盘。</div>
+    <div class="help-note" id="replay-help-note" hidden>离线模式不接收新录像。关闭浏览器后服务仍在运行，可用下方按钮退出。</div>
+    <div class="help-note" id="import-help-note">重复导入会定位到已有比赛。关闭浏览器后后台继续处理，重新打开即可继续复盘。</div>
     <button type="button" id="stop-server">退出本地服务</button>
     <div id="stop-message" role="status"></div>
   </dialog>

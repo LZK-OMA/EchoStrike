@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import json
 import logging
 import re
+import socket
 from pathlib import Path
 from threading import BoundedSemaphore
 
@@ -22,6 +23,9 @@ ASSETS = {"/"+n: ROOT/"frontend"/n for n in ("app.js","style.css","dust2-overvie
 ASSETS.update({"/static/"+p.name:p for p in STATIC.iterdir()
                if p.is_file() and p.suffix in {".js",".css",".svg",".png"} and not p.is_symlink()})
 ASSETS["/"] = STATIC/"index.html"
+# Use our own schematic for the library banner on a source-only installation.
+ASSETS["/library-map"] = (ASSETS["/dust2-overview.png"] if ASSETS["/dust2-overview.png"].is_file()
+                          else ASSETS["/dust2.svg"])
 
 
 class LocalServer(ThreadingHTTPServer):
@@ -59,7 +63,15 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             try:
                 self.wfile.write(body)
-            except (ConnectionError, TimeoutError):
+                if self.command == "POST" and code >= 400:
+                    # On Windows closing with unread POST bytes may reset the socket
+                    # before the browser gets the rejection. Send EOF first, then
+                    # discard only a bounded amount of data already in flight.
+                    self.close_connection = True
+                    self.connection.shutdown(socket.SHUT_WR)
+                    self.connection.settimeout(0.15)
+                    self.rfile.read1(65536)
+            except OSError:
                 pass
 
     def answer(self, obj, code=200):
@@ -132,6 +144,8 @@ class Handler(BaseHTTPRequestHandler):
                 for _ in range(slots):
                     self.server.uploads.release()
             return
+        if getattr(db, "offline", False):
+            return self.fail(403, "离线模式只允许查看回放。")
         if path == "/api/upload":
             missing = missing_resources()
             if missing:
@@ -155,6 +169,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def get(self, path):
         db = self.server.library
+        if getattr(db, "offline", False):
+            if path == "/api/health":
+                return self.answer({"service": "EchoStrikeOffline", "version": 1})
+            if path == "/api/resources":
+                return self.answer({"offline": True, "missing": []})
+            if path == "/api/library":
+                return self.answer({"offline": True, "items": db.items()})
         if path in ASSETS:
             asset = ASSETS[path]
             return self.respond(200, asset.read_bytes(), MIME[asset.suffix])

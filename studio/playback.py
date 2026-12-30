@@ -41,11 +41,17 @@ def round_counts(folder, number, rows):
                 return result["locations"], result["alerts"]
         except (ValueError, OSError, TypeError, KeyError):
             pass
+    locations, alerts = verified_counts(folder, number)
+    save(cache, dict(source=stamp, locations=locations, alerts=alerts))
+    return locations, alerts
+
+
+def verified_counts(folder, number):
+    """Also used by read-only replay folders without a saved summary."""
     verified = view(folder).verification(number)
     locations = sum(len(r["verification"]) for r in verified)
     alerts = sum(bool(r["verification"] or r.get("movement") or r.get("smoke_hint")
                       or r.get("place_hints")) for r in verified)
-    save(cache, dict(source=stamp, locations=locations, alerts=alerts))
     return locations, alerts
 
 

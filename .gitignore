@@ -261,10 +261,7 @@ merge_windows.jsonl
 
 # ASR-4 local clips, listening packages and returned labels
 ASR4-Dust2/
-[0-9][0-9]-LZK-OMA.html
-[0-9][0-9]-0Oqg.html
-LZK-OMA.zip
-0Oqg.zip
+[0-9][0-9]-*.html
 dust2-*-draft.json
 dust2-*.jsonl
 disagreements.jsonl
@@ -283,6 +280,15 @@ checkpoints/
 *.onnx
 *.bin
 *.gguf
+
+# Private offline replays, exported course bundles and local report drafts
+replays/
+*.zip
+*.7z
+*.rar
+/report/*.revised.*
+/report/*.pdf
+*.pptx
 
 # Local experiment artifacts
 /experiments/cache/

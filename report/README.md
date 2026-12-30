@@ -21,11 +21,13 @@
 
 - 54 个开发回合、1,122 段语音用于主表，279 段为报点正例。262/279 衡量整段报点正确率。
 - 03、05 原有 8 个回合、221 段语音。05 原验证为 31/50，针对错误改进后同批回查为 47/50。两行使用相同录音。
-- 网页按完整比赛提供 65 回合、1,361 段语音。服务器显示的地点数与含提醒的语音段数计法不同，均不代表正确率。
+- 本地整场回放实验覆盖 65 回合、1,361 段语音。服务器显示的地点数与含提醒的语音段数计法不同，均不代表正确率。
 
 ## 图表和历史记录
 
-报告使用[回放时间示意](figures/time-zh.svg)、[数据流程](figures/workflow-zh.svg)和[分场结果](figures/cross-match-zh.svg)。也可以在本地运行[模拟回合](../README.md#只有源码时体验模拟回合)，查看字幕和轨迹。
+报告使用[回放时间示意](figures/time-zh.svg)、[数据流程](figures/workflow-zh.svg)和[分场结果](figures/cross-match-zh.svg)。图 2 的[离线比赛库](figures/studio-library.png)和图 4 的[回放界面](figures/studio-sample.png)都使用虚构样例。
+
+在仓库根目录使用 Python 3.12 运行 `python -m studio.offline --sample` 即可体验回放。点击第一条字幕，画面从第 4.2 秒开始播放，第 6.2 秒响起测试音。样例用于检查回放与时间定位，不运行语音识别。
 
 [早期 Whisper 对照](asr4-development.md)和[中文模型对照](asr4-chinese-models.md)保留当时的标注口径。原实验的 25 组条件已执行并保存，查看结果可使用[汇总复算脚本](callout_tables_zh.py)和[实验记录](../docs/10-asr4-experiments.md#6-留出结果与复算)。
 

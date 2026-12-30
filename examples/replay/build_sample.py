@@ -32,11 +32,11 @@ def write_tone(path, frequency):
         stream.writeframes(struct.pack("<16000h", *samples))
 
 
-def build(folder, with_audio=False):
+def build(folder, with_audio=False, *, match_id="sample01"):
     folder.mkdir(parents=True, exist_ok=False)
     ids = [f"p{i:02d}" for i in range(1, 11)]
     match = dict(
-        match="sample01",
+        match=match_id,
         map="de_dust2",
         teams={"alpha": ids[:5], "bravo": ids[5:]},
         rounds=[dict(round=1, start_ms=0, end_ms=16000, freeze_end_tick=128)],
@@ -46,13 +46,13 @@ def build(folder, with_audio=False):
     (folder / "match.json").write_text(json.dumps(match, indent=2), encoding="utf-8")
     utterances = [
         dict(
-            match="sample01", round=1, id="u01", speaker="p01", source="staged",
+            match=match_id, round=1, id="u01", speaker="p01", source="staged",
             audio="audio/u01.wav", start_ms=6000, onset_ms=6200, end_ms=7000,
             raw_text="A大两名", text="A大两名",
             calls=[dict(location="long_a", count=2)],
         ),
         dict(
-            match="sample01", round=1, id="u02", speaker="p01", source="staged",
+            match=match_id, round=1, id="u02", speaker="p01", source="staged",
             audio="audio/u02.wav", start_ms=9000, onset_ms=9200, end_ms=10000,
             raw_text="中门有人", text="中门有人",
             calls=[dict(location="mid_doors", count=None)],
